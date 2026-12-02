@@ -1,1 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Auckland Construction Group delivers residential and commercial construction across Auckland."><title>ACG | Auckland Construction Group</title><meta property="og:title" content="ACG | Auckland Construction Group"><meta name="twitter:title" content="ACG | Auckland Construction Group"><link rel="stylesheet" href="./style.css"><script defer src="./projects.js"></script><script defer src="./app.js"></script></head><body><a class="skip" href="#main-content">Skip to content</a><header id="header"></header><main id="main-content" tabindex="-1"></main><footer id="footer"></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Auckland Construction Group delivers residential and commercial construction across Auckland.">
+  <title>ACG | Auckland Construction Group</title>
+  <meta property="og:title" content="ACG | Auckland Construction Group">
+  <meta name="twitter:title" content="ACG | Auckland Construction Group">
+  <style>
+    /* Show the first screen while the full stylesheet and scripts load. */
+    body{margin:0;background:#142432;color:#faf8f4;font:16px/1.55 Arial,sans-serif}
+    .initial-header{box-sizing:border-box;min-height:90px;padding:14px 6.5%;display:flex;align-items:center;justify-content:space-between;gap:24px;background:#faf8f4;color:#142432}
+    .initial-header img{display:block;width:150px;height:auto}
+    .initial-header nav{display:flex;gap:32px}
+    .initial-header a,.initial-hero a{color:inherit;text-decoration:none}
+    .initial-hero{box-sizing:border-box;min-height:clamp(570px,43vw,750px);position:relative;display:flex;align-items:center;overflow:hidden;background:#142432}
+    .initial-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+    .initial-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#121b22ec,#121b2296 42%,#121b2215 77%)}
+    .initial-hero>div{position:relative;z-index:1;width:min(1360px,87%);margin:auto;padding:75px 0}
+    .initial-hero small{font-size:12px;font-weight:700;letter-spacing:.21em}
+    .initial-hero h1{font-size:clamp(42px,5.3vw,83px);line-height:1.05;margin:22px 0;max-width:900px}
+    .initial-hero h1 span{display:block;color:#e1ceaf}
+    .initial-hero .initial-action{display:inline-block;margin-top:20px;padding:12px 21px;background:#f6f4ef;color:#171818;font-weight:700}
+    @media(max-width:760px){.initial-header{min-height:68px;padding:12px 5%}.initial-header img{width:108px}.initial-header nav{gap:12px;font-size:13px}.initial-hero>div{width:90%}}
+  </style>
+  <link rel="preload" href="./style.css" as="style" data-site-styles onload="this.rel='stylesheet';this.dataset.ready='true'" onerror="this.dataset.ready='true'">
+  <noscript><link rel="stylesheet" href="./style.css"></noscript>
+  <link rel="preload" href="./images/home-carousel-refresh-20261120-1.webp" as="image" fetchpriority="high">
+  <script defer src="./projects.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main-content">Skip to content</a>
+  <header id="header">
+    <div class="initial-header">
+      <a href="#home" aria-label="Auckland Construction Group"><img src="./images/acg-brand-original.png" width="842" height="595" alt="Auckland Construction Group"></a>
+      <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#projects">Projects</a><a href="#about">About</a><a href="#contact">Contact Us</a></nav>
+    </div>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <section class="initial-hero">
+      <img src="./images/home-carousel-refresh-20261120-1.webp" width="1512" height="1040" fetchpriority="high" alt="">
+      <div><small>AUCKLAND · DESIGN · BUILD</small><h1>Auckland’s Trusted <span>Building Partner</span></h1><p>Building the kiwi dream project by project.</p><a class="initial-action" href="#projects">Our Projects →</a></div>
+    </section>
+  </main>
+  <footer id="footer"></footer>
+</body>
+</html>
