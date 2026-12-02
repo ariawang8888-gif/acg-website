@@ -381,9 +381,9 @@ body[data-page="about"] .founders{background:var(--editorial-ink)}
  .service-title-line{display:block;white-space:nowrap}
 }
 
-@media(min-width:680px) and (max-width:1400px){
- .service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
- .service-grid>.intro{grid-column:1/-1}
+@media(min-width:901px) and (max-width:1200px){
+ .service-grid .service-title-line{white-space:normal}
+ .services .intro h2{font-size:clamp(27px,2.8vw,34px)}
 }
 
 @media(min-width:680px) and (max-width:900px){
