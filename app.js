@@ -85,7 +85,7 @@ function whyChooseACG() {
   </section>`;
 }
 function home() {
- return '<section class="hero"><div class="hero-photos" aria-hidden="true"><img src="./images/home-carousel-refresh-20261120-1.png" alt="" fetchpriority="high" decoding="async"><img src="./images/home-carousel-refresh-20261120-2.png" alt="" fetchpriority="low" decoding="async"><img src="./images/home-carousel-refresh-20261120-3.jpg" alt="" fetchpriority="low" decoding="async"><img src="./images/home-carousel-refresh-20261120-4.jpg" alt="" fetchpriority="low" decoding="async"><img src="./images/home-carousel-refresh-20261120-5.png" alt="" fetchpriority="low" decoding="async"></div><div class="wrap"><div class="eyebrow">'+t('Auckland · Design · Build','奥克兰 · 设计 · 施工')+'</div><h1>'+t('Auckland’s Trusted','值得信赖的奥克兰')+'<span>'+t('Building Partner','建筑合作伙伴')+'</span></h1><p>'+t('Building the kiwi dream project by project.','ACG 建筑艺术臻品 铸就匠心人居典范')+'</p>'+button(t('Our Projects','查看项目'),'#projects',true)+'</div></section><section class="services"><div class="wrap service-grid"><div class="intro"><span class="rule"></span><h2>'+t('Design & Build<br class="service-intro-break"> in Auckland','奥克兰建筑<br>设计与施工')+'</h2><p>'+t('From pre-construction through delivery, we build residential and commercial spaces across Auckland.','奥克兰建工集团（ACG）凭借一系列标志性项目的卓越业绩，成为奥克兰领先的建筑公司之一，提供涵盖商业和住宅领域的全方位建筑服务。')+'</p></div>'+servicesMarkup()+'</div></section>'+'<section class="featured"><div class="wrap feature-grid"><div class="intro"><span class="rule"></span><h2>'+t('Residential Projects','住宅项目')+'</h2><a href="#projects/residential">'+t('View all residential projects','查看全部住宅项目')+' →</a></div><div class="residential-cards">'+homeResidentialProjects.map(card).join('')+'</div></div></section>'+directorSection();
+ return '<section class="hero"><div class="hero-photos" aria-hidden="true"><img src="./images/home-carousel-refresh-20261120-1.webp" alt="" fetchpriority="high" decoding="async"><img src="./images/home-carousel-refresh-20261120-2.webp" alt="" loading="lazy" fetchpriority="low" decoding="async"><img src="./images/home-carousel-refresh-20261120-3.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async"><img src="./images/home-carousel-refresh-20261120-4.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async"><img src="./images/home-carousel-refresh-20261120-5.webp" alt="" loading="lazy" fetchpriority="low" decoding="async"></div><div class="wrap"><div class="eyebrow">'+t('Auckland · Design · Build','奥克兰 · 设计 · 施工')+'</div><h1>'+t('Auckland’s Trusted','值得信赖的奥克兰')+'<span>'+t('Building Partner','建筑合作伙伴')+'</span></h1><p>'+t('Building the kiwi dream project by project.','ACG 建筑艺术臻品 铸就匠心人居典范')+'</p>'+button(t('Our Projects','查看项目'),'#projects',true)+'</div></section><section class="services"><div class="wrap service-grid"><div class="intro"><span class="rule"></span><h2>'+t('Design & Build<br class="service-intro-break"> in Auckland','奥克兰建筑<br>设计与施工')+'</h2><p>'+t('From pre-construction through delivery, we build residential and commercial spaces across Auckland.','奥克兰建工集团（ACG）凭借一系列标志性项目的卓越业绩，成为奥克兰领先的建筑公司之一，提供涵盖商业和住宅领域的全方位建筑服务。')+'</p></div>'+servicesMarkup()+'</div></section>'+'<section class="featured"><div class="wrap feature-grid"><div class="intro"><span class="rule"></span><h2>'+t('Residential Projects','住宅项目')+'</h2><a href="#projects/residential">'+t('View all residential projects','查看全部住宅项目')+' →</a></div><div class="residential-cards">'+homeResidentialProjects.map(card).join('')+'</div></div></section>'+directorSection();
 }
 function projectList(filter) {
  const list = projects.filter(p=>!categories[filter]||p.cat===filter);
@@ -734,6 +734,19 @@ function scrollToRoute() {
  if (target) target.scrollIntoView();
  else window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',()=>{render();main.focus({preventScroll:true});scrollToRoute()});
-render();
-if (location.hash) scrollToRoute();
+window.addEventListener('hashchange',()=>{
+ if (!document.body.dataset.page) return;
+ render();
+ main.focus({preventScroll:true});
+ scrollToRoute();
+});
+function start() {
+ render();
+ if (location.hash) scrollToRoute();
+}
+const siteStyles = document.querySelector('[data-site-styles]');
+if (siteStyles.dataset.ready) start();
+else {
+ siteStyles.addEventListener('load', start, {once:true});
+ siteStyles.addEventListener('error', start, {once:true});
+}
