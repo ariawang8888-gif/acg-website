@@ -236,6 +236,7 @@
 .service-grid .service p{grid-column:1/-1;margin-bottom:0;line-height:1.55}
 @media(min-width:901px){
  .service-grid{grid-template-columns:minmax(0,1.02fr) repeat(3,minmax(0,1fr))}
+ .service-grid .service{grid-template-rows:64px auto;row-gap:8px}
 }
 @media(min-width:680px) and (max-width:900px){
  .service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -464,7 +465,7 @@ body[data-page="about"] .founders{background:var(--editorial-ink)}
 }
 
 /* Homepage section rhythm after removing the credentials and enquiry blocks. */
-body[data-page="home"] .services{padding-block:clamp(36px,5vw,64px)}
+body[data-page="home"] .services{padding-top:clamp(36px,5vw,64px);padding-bottom:clamp(24px,2.5vw,36px)}
 body[data-page="home"] .services+.featured{padding-block:clamp(36px,5vw,64px)}
 body[data-page="home"] .featured+.founders{border-top:1px solid #ffffff24}
 body[data-page="home"] #footer{border-top:1px solid #ffffff24}
