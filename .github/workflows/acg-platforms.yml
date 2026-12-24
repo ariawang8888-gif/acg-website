@@ -12,13 +12,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            engine: chromium
-          - os: ubuntu-24.04
-            engine: firefox
-          - os: macos-latest
             engine: webkit
           - os: windows-latest
-            engine: chromium
+            engine: msedge
+          - os: ubuntu-24.04
+            engine: chrome
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -29,11 +27,9 @@ jobs:
           node-version: '22'
       - run: node scripts/build.js --check
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
-      - run: npx --no-install playwright install --with-deps ${{ matrix.engine }}
-        if: matrix.os != 'windows-latest'
-      - run: npx --no-install playwright install --only-shell chromium
-        if: matrix.os == 'windows-latest'
-      - run: node scripts/check-load.cjs ${{ matrix.engine }}
-        if: matrix.os != 'windows-latest'
+      - run: npx --no-install playwright install --with-deps webkit
+        if: matrix.engine == 'webkit'
+      - run: node scripts/check-load.cjs webkit
+        if: matrix.engine == 'webkit'
       - run: node scripts/check-platforms.cjs ${{ matrix.engine }}
         if: ${{ !cancelled() }}

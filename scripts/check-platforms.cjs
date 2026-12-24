@@ -107,6 +107,6 @@ async function check(browser,[width,height]){
  }finally{await context.close()}
 }
 (async()=>{
- const browser=await pw[engine].launch();
+ const browser=await (['chrome','msedge'].includes(engine)?pw.chromium.launch({channel:engine}):pw[engine].launch());
  try{for(const size of cases)await check(browser,size)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
