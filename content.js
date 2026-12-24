@@ -8,7 +8,7 @@ window.ACGConfig = Object.freeze({
   const {base, key} = window.ACGConfig;
   const preview = window !== parent && window.frameElement?.id==='frame' && new URLSearchParams(location.search).get('studio') === '1';
   const original = new Map(projects.map(p=>[p.id,{name:p.name,address:projectAddress(p)}]));
-  let state = {}, draftURLs = {}, fields = [], positions = [], ready = false;
+  let state = {}, draftURLs = {}, fields = [], positions = [], ready = false, editing = false;
   const value = k => typeof state.texts?.[k] === 'string' ? state.texts[k] : undefined;
   const media = file => typeof file==='string' && /^[0-9a-f-]{36}\.webp$/.test(file)
     ? (draftURLs[file] || base+'/storage/v1/object/public/acg-public/'+file) : '';
@@ -34,13 +34,18 @@ window.ACGConfig = Object.freeze({
     fields=[]; positions=[];
     function field(node,id,label,group,opts={}){
       if (!node) return;
+      // Split headings contain text siblings. Only wrap these while editing.
+      if (editing && node.nodeType===3) {
+        const wrapper=document.createElement('acg-copy');
+        node.replaceWith(wrapper);wrapper.append(node);node=wrapper;
+      }
       const k = opts.shared ? id : id+'.'+language;
       const fallback = opts.original ?? node.textContent;
       const paint = opts.paint || (v=>{node.textContent=v; node.style.whiteSpace='pre-line'});
       const override=value(k);
       if (override !== undefined) paint(override);
       if (!preview) return;
-      fields.push({type:'text',key:k,label,group,original:fallback,long:opts.long??(node.tagName==='P'||fallback.length>85),shared:!!opts.shared,node});
+      fields.push({type:'text',key:k,label,group,original:fallback,long:opts.long??(node.tagName==='P'||fallback.length>85),shared:!!opts.shared,node,inlineOnly:!!opts.inlineOnly});
       (node.nodeType===3 ? node.parentElement : node).dataset.edit=k;
     }
     function image(node,id,label,group,src,paint){
@@ -75,7 +80,13 @@ window.ACGConfig = Object.freeze({
       [...h.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()||n.tagName==='SPAN').forEach((n,i)=>
         field(n,id+i,'标题第 '+(i+1)+' 行',group,{paint:v=>{n.textContent=v}}));
     }
+    function linkLabel(selector,id,label){
+      const link=el(selector);
+      const text=link&&[...link.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+      if(text)field(text,id,label,'按钮文字',{paint:v=>{text.textContent=v+' '}});
+    }
     if (route==='home'){
+      linkLabel('.hero .btn','hero.action','首页项目按钮');
       position('.hero','hero','首页轮播');position('.services','business','主营业务');
       position('.featured','portfolio','住宅项目');
       simple('.hero .eyebrow','hero.top','引导文字','首页轮播');
@@ -124,6 +135,10 @@ window.ACGConfig = Object.freeze({
       const id=route.split('/')[1], p=projects.find(p=>p.id===id);
       const def=original.get(id);
       position('.project-detail','intro','项目概览');position('.project-info','details','详情及地图');position('main > section:nth-child(3)','more','相关项目');
+      linkLabel('.project-copy .btn',id+'.action','联系按钮');
+      simple('#project-details-heading',id+'.detailsHeading','详情标题','项目详情');
+      simple('#project-location-heading',id+'.locationHeading','位置标题','项目详情');
+      simple('#other-projects-heading',id+'.relatedHeading','相关项目标题','项目详情');
       simple('.project-copy h1',id+'.name','项目名称','项目概览',{original:def.name,shared:true});
       simple('.project-overview-address',id+'.address','完整地址（同步更新地图及列表）','项目概览',{original:def.address,shared:true,long:false});
       simple('.project-copy p:not(.project-overview-address)',id+'.summary','摘要','项目概览');
@@ -150,18 +165,39 @@ window.ACGConfig = Object.freeze({
       const photo=card.querySelector('img'), url=media(state.images?.[id+'.cover']);
       if(photo&&url){ if(photo.hasAttribute('data-src'))photo.dataset.src=url; if(photo.hasAttribute('src'))photo.src=url; }
       if(photo)photo.alt=p.name;
-      if(preview)card.dataset.open='project/'+id;
+      if(preview){
+        card.dataset.open='project/'+id;
+        if(editing){
+          field(card.querySelector('strong'),id+'.name','项目名称','项目卡片',{original:original.get(id).name,shared:true,inlineOnly:true});
+          if(photo)photo.dataset.cover=id;
+          card.querySelector('.card-address').dataset.address=id;
+        }
+      }
     });
     if(route==='contact'){
       position('.contact','contact','联系表单');position('.office-map','map','办公室地图');
       split('.contact-heading','contact.title','联系我们');
       simple('.contact-grid > div > p','contact.intro','简介','联系我们');
       simple('.contact-grid h2','contact.general','联系标题','联系我们');
+      linkLabel('.office-map .btn','office.action','获取路线按钮');
       simple('#office-map-title','contact.map','地图标题','联系我们');
       bg('.contact','contact.bg','联系我们 · 背景','54-taharoto-road','linear-gradient(90deg,#202627ed,#202627c7)');
     }
+    // Shared navigation labels stay consistent across the header and the footer.
+    for(const [key,label] of [['home','首页'],['projects','项目'],['about','关于我们'],['contact','联系我们']]){
+      const selector=key==='contact'?'.header-contact':'#navigation > a[href="#'+key+'"],.nav-trigger > a[href="#'+key+'"]';
+      const nav=el(selector),footer=el('.footer-links-column a[href="#'+key+'"]');
+      const nodes=[nav,footer,el('#submenu-'+key+' .nav-panel-title')].filter(Boolean);
+      if(!nav)continue;
+      field(nav,'menu.'+key,label,'全站导航',{paint:v=>nodes.forEach(node=>node.textContent=v)});
+      if(editing)nodes.forEach(node=>node.dataset.edit='menu.'+key+'.'+language);
+    }
+    simple('.footer-links-column a[href="#about/capabilities"]','footer.services','服务链接','全站页脚');
     image(el('.brand img'),'brand','ACG 标志','全站共用');
     query('.nav-photo-link img').forEach((n,i)=>image(n,'nav'+i,i?'商业项目导航图':'住宅项目导航图','全站共用'));
+    simple('#footer-links','footer.links','导航标题','全站页脚');
+    simple('#footer-contact','footer.contact','联系标题','全站页脚');
+    simple('#footer-language','footer.language','语言标题','全站页脚');
     simple('#footer-about','footer.title','栏目标题','全站页脚');
     query('#footer section[aria-labelledby="footer-about"] p').forEach((n,i)=>field(n,'footer.p'+i,'正文段落 '+(i+1),'全站页脚'));
     simple('#footer address p','office','办公地址','全站页脚',{shared:true,paint:v=>{
@@ -176,25 +212,31 @@ window.ACGConfig = Object.freeze({
     simple('#footer a[href^="tel:"]','phone','联系电话','全站页脚',{shared:true,paint:v=>{
       query('address a[href^="tel:"]').forEach(a=>{a.textContent=v;a.href='tel:'+v.replace(/[^0-9+]/g,'')});
     }});
+    if(editing){
+      for(const [selector,k] of [['.office-map-header p','office'],['.contact address a[href^="tel:"]','phone'],['.project-address p',route.split('/')[1]+'.address']]){
+        const other=el(selector);
+        if(other)other.dataset.edit=k;
+      }
+    }
     const sections=Array.isArray(state.sections)?state.sections:[];
     for(const slot of positions){
       let cursor=slot.node;
       for(const block of sections.filter(x=>x?.route===route&&x.after===slot.name)){
         const title=block.title?.[language]||'', body=block.body?.[language]||'';
         const src=media(block.image);
-        if(!title&&!body&&!src&&!preview) continue;
+        if(!title&&!body&&!src&&!editing) continue;
         const section=document.createElement('section');
         section.className='section cms-section'+(block.dark?' cms-dark':'')+(block.flip?' cms-flip':'');
         const wrap=document.createElement('div');wrap.className='wrap cms-inner';
         if(src){
           const img=document.createElement('img');img.src=src;img.alt=title;img.loading='lazy';wrap.append(img);
         }
-        if(title||body||(!src&&preview)){
+        if(title||body||editing){
           const box=document.createElement('div');
-          if(title||(!body&&preview&&!src)){
-            const h=document.createElement('h2');h.textContent=title||'新板块';box.append(h);
+          if(title||editing){
+            const h=document.createElement('h2');h.textContent=title;if(editing)h.dataset.part='title';box.append(h);
           }
-          if(body){const p=document.createElement('p');p.textContent=body;box.append(p)}
+          if(body||editing){const p=document.createElement('p');p.textContent=body;if(editing)p.dataset.part='body';box.append(p)}
           wrap.append(box);
         }
         section.append(wrap);cursor.after(section);cursor=section;
@@ -224,13 +266,19 @@ window.ACGConfig = Object.freeze({
     document.body.classList.add('studio-preview');
     const api=window.ACGContent;
     api.catalog=projects.map(({id,name,cat})=>({id,name,cat}));
-    api.show=(data,urls,route,lang,reset)=>{
+    api.version=2;
+    api.show=(data,urls,route,lang,reset,editMode=true)=>{
+      editing=editMode;
+      document.body.classList.toggle('is-editing',editing);
+      document.body.classList.toggle('studio-preview',editing);
       const top=reset?0:window.scrollY;
-      history.replaceState(null,'','#'+(routes.includes(route)?route:'home'));
+      const allowed=routes.includes(route)||['projects/commercial','projects/residential','projects/all'].includes(route);
+      history.replaceState(null,'','#'+(allowed?route:'home'));
       language=lang==='zh'?'zh':'en';
-      prepare(data,urls);render();clearInterval(galleryTimer);disposeScrollReveals();
+      prepare(data,urls);render();
+      if(editing){clearInterval(galleryTimer);disposeScrollReveals()}
       window.scrollTo({top,behavior:'instant'});
-      return {fields,positions:positions.map(({name,label})=>({name,label}))};
+      return {fields,positions};
     };
     api.focus=(key,scroll=true)=>{
       const f=fields.find(x=>x.key===key);
@@ -251,6 +299,7 @@ window.ACGConfig = Object.freeze({
       n.animate([{outline:'3px solid #b17240'},{outline:'3px solid transparent'}],{duration:1000});
     };
     document.addEventListener('click',e=>{
+      if(api.visual)return;
       e.preventDefault();e.stopImmediatePropagation();
       const n=e.target.closest('[data-edit],[data-media],[data-block],[data-open],.hero,.gallery-thumbs button');
       if(!n)return;
