@@ -1,0 +1,21 @@
+name: ACG published site first paint
+on:
+  push:
+    branches: [qa/acg-live]
+permissions:
+  contents: read
+jobs:
+  cold-visits:
+    timeout-minutes: 8
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - run: node scripts/measure-live.cjs
