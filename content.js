@@ -52,6 +52,8 @@ window.ACGConfig = Object.freeze({
       if (!node) return;
       const file=media(state.images?.[id]);
       if (file) {
+        // A published or draft replacement must win over the default mobile source.
+        if(id==='hero0')node.closest('picture')?.querySelectorAll('source').forEach(source=>source.remove());
         if(paint) paint(file);
         else {
           if(node.hasAttribute('data-src')) node.dataset.src=file;
@@ -286,7 +288,7 @@ window.ACGConfig = Object.freeze({
       if(!n)return;
       if(n.nodeType===3)n=n.parentElement;
       if(n.closest('.hero-photos')){
-        n.parentElement.querySelectorAll('img').forEach(img=>img.style.setProperty('opacity',img===n?'1':'0','important'));
+        n.closest('.hero-photos').querySelectorAll('img').forEach(img=>img.style.setProperty('opacity',img===n?'1':'0','important'));
         if(n.dataset.src){n.src=n.dataset.src;n.removeAttribute('data-src')}
         n=el('.hero');
       }else if(n.closest('[data-photo]')){

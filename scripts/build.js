@@ -13,9 +13,18 @@ for (const [marker, filename, closingTag, escapedTag] of sources) {
   const content = fs.readFileSync(path.join(root, filename), 'utf8').replace(closingTag, escapedTag);
   html = html.replace(marker, () => content);
 }
-const output = path.join(root, 'index.html');
-if (process.argv.includes('--check')) {
-  if (fs.readFileSync(output, 'utf8') !== html) throw new Error('index.html is out of date; run node scripts/build.js');
-} else {
-  fs.writeFileSync(output, html);
+// Ship a real logo and lightweight first paint even when image requests are slow.
+const inlineWebP = file => 'data:image/webp;base64,' + fs.readFileSync(path.join(root, 'images', file)).toString('base64');
+const brand = inlineWebP('acg-logo-fast.webp');
+const preview = inlineWebP('acg-first-preview.webp');
+function writePage(name, template) {
+  const output = path.join(root, name);
+  const page = template.replaceAll('{{BRAND}}', brand).replaceAll('{{FIRST_PREVIEW}}', preview);
+  if (process.argv.includes('--check')) {
+    if (fs.readFileSync(output, 'utf8') !== page) throw new Error(name + ' is out of date; run node scripts/build.js');
+  } else {
+    fs.writeFileSync(output, page);
+  }
 }
+writePage('index.html', html);
+writePage('admin/index.html', fs.readFileSync(path.join(root, 'admin/index.template.html'), 'utf8'));
