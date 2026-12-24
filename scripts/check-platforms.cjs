@@ -100,7 +100,7 @@ async function check(browser,[width,height]){
   };
   await spacing(false);
   await showNav();
-  assert.equal(await languageButton.textContent(),'Language/语言');
+  assert.equal(await languageButton.textContent(),'Language');
   assert.equal(await panel.isVisible(),false);
   if(width>980)assert(await languageButton.evaluate(el=>el.getBoundingClientRect().right<=document.querySelector('.header-search').getBoundingClientRect().left),'header overlap');
   await languageButton.click();
@@ -113,7 +113,7 @@ async function check(browser,[width,height]){
   await spacing(true);
   assert.equal(await languageButton.getAttribute('aria-expanded'),'false');
   await showNav();
-  assert.equal(await languageButton.textContent(),'Language/语言');
+  assert.equal(await languageButton.textContent(),'语言');
   await languageButton.press('ArrowDown');
   await panel.waitFor({state:'visible'});
   assert.equal(await panel.locator('[aria-pressed=true]').textContent(),'简体中文');
@@ -153,10 +153,25 @@ async function check(browser,[width,height]){
   const frame=page.frameLocator('#frame'),key='[data-edit="hero.title0.zh"]';
   stage='studio language';
   await frame.locator(key).waitFor({state:'attached'});
+  // For a CSS-zoomed iframe calculate the screen point from its rendered size.
+  // Validate what a user actually hits, then use the real mouse and check the language.
+  const frameClick=async selector=>{
+    const target=frame.locator(selector);
+    await target.waitFor({state:'visible'});
+    if(width<=860||width>=1360)return target.click();
+    const host=await page.locator('#frame').boundingBox();
+    const point=await target.evaluate(el=>{
+      const r=el.getBoundingClientRect(), x=r.left+r.width/2,y=r.top+r.height/2;
+      if(!el.contains(document.elementFromPoint(x,y)))throw Error('Covered frame control '+el.textContent);
+      return {x:x/innerWidth,y:y/innerHeight};
+    });
+    await page.mouse.click(host.x+host.width*point.x,host.y+host.height*point.y);
+  };
   for(const lang of ['en','zh']){
-    if(await frame.locator('.menu').isVisible())await frame.locator('.menu').click();
-    await frame.locator('.lang').click();
-    await frame.locator('#submenu-language [data-language='+lang+']').click();
+    assert.equal(await frame.locator('.lang').textContent(),lang==='en'?'语言':'Language');
+    if(await frame.locator('.menu').isVisible())await frameClick('.menu');
+    await frameClick('.lang');
+    await frameClick('#submenu-language [data-language='+lang+']');
     await frame.locator('[data-edit="hero.title0.'+lang+'"]').waitFor({state:'attached'});
   }
   stage='inline edit';await frame.locator(key).fill('草稿编辑');await page.click('#formMode');
@@ -184,7 +199,7 @@ async function check(browser,[width,height]){
   assert.deepEqual(missing,[]);assert.deepEqual(jsErrors,[]);
   console.log('PASS studio',engine,width,'form, visual, uploads, section, preview, private drafts, explicit publication (mocks)');
  }catch(e){
-  console.error('FAIL',engine,width,await page.locator('#notice').textContent({timeout:300}).catch(()=>null),stage,e.message.slice(0,400),jsErrors.slice(0,2),missing.slice(0,2));
+  console.error('FAIL',engine,width,await page.locator('#notice').textContent({timeout:300}).catch(()=>null),stage,e.message.slice(0,1200),jsErrors.slice(0,2),missing.slice(0,2));
   process.exitCode=1;
  }finally{await context.close()}
 }

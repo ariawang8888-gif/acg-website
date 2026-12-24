@@ -749,7 +749,7 @@ function render() {
    <a class="brand" href="#home"><img src="${esc(initialLogo)}" alt="Auckland Construction Group" width="842" height="595"></a>
    <nav id="navigation" class="nav" aria-label="${t('Main navigation','主导航')}">${navigation(page)}
     <div class="nav-entry language-entry">
-     <div class="nav-trigger"><button class="lang" id="lang-toggle" type="button" aria-expanded="false" aria-controls="submenu-language"><span><span lang="en">Language</span>/<span lang="zh-Hans">语言</span></span></button></div>
+     <div class="nav-trigger"><button class="lang" id="lang-toggle" type="button" aria-expanded="false" aria-controls="submenu-language">${t('Language','语言')}</button></div>
      <div class="nav-panel" id="submenu-language" role="group" aria-labelledby="lang-toggle" hidden>${languageOptions()}</div>
     </div>
    </nav>
