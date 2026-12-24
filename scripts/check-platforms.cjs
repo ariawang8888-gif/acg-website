@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const engine=process.argv[2], pw=require('playwright');
 const origin='https://acg.test';
-const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[1024,768],[1440,900]];
+const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[980,800],[981,800],[1024,768],[1440,900]];
 async function check(browser,[width,height]){
  const context=await browser.newContext({viewport:{width,height},hasTouch:width<=768,isMobile:width<=768&&engine!=='firefox',deviceScaleFactor:width<=430?2:1,reducedMotion:width===768?'reduce':'no-preference'});
  const jsErrors=[],missing=[],hits=new Set();
@@ -84,8 +84,50 @@ async function check(browser,[width,height]){
   assert(!hits.has('/images/acg-first-wide.avif')&&!hits.has('/images/acg-first-portrait.avif'));
   assert(!hits.has('/content.js'));
   await fits('home');
-  if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}
-  await page.click('.lang');await page.waitForSelector('html[lang=zh-Hans]');
+  stage='language disclosure';
+  const nav=page.locator('#navigation'), languageButton=nav.locator('.lang');
+  const panel=nav.locator('#submenu-language');
+  const showNav=async()=>{if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}};
+  const spacing=async zh=>{
+    const [top,bottom]=await page.locator('.services').evaluate(el=>{
+      const style=getComputedStyle(el);
+      return [parseFloat(style.paddingTop),parseFloat(style.paddingBottom)];
+    });
+    const range=(low,x,high)=>Math.max(low,Math.min(x,high));
+    assert(Math.abs(top-range(28,width*.0375,48))<.2,'service padding top '+top);
+    assert(Math.abs(bottom-(zh?(width<=760?26:32):range(24,width*.025,36)))<.2,'service padding bottom '+bottom);
+    console.log('PASS spacing',width,zh?'zh':'en',top,bottom);
+  };
+  await spacing(false);
+  await showNav();
+  assert.equal(await languageButton.textContent(),'Language/语言');
+  assert.equal(await panel.isVisible(),false);
+  if(width>980)assert(await languageButton.evaluate(el=>el.getBoundingClientRect().right<=document.querySelector('.header-search').getBoundingClientRect().left),'header overlap');
+  await languageButton.click();
+  await panel.waitFor({state:'visible'});
+  assert.deepEqual(await panel.locator('button').allTextContents(),['English','简体中文']);
+  assert.equal(await panel.locator('[aria-pressed=true]').textContent(),'English');
+  assert(await panel.evaluate(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth));
+  await panel.locator('[data-language=zh]').click();
+  await page.waitForSelector('html[lang=zh-Hans]');
+  await spacing(true);
+  assert.equal(await languageButton.getAttribute('aria-expanded'),'false');
+  await showNav();
+  assert.equal(await languageButton.textContent(),'Language/语言');
+  await languageButton.press('ArrowDown');
+  await panel.waitFor({state:'visible'});
+  assert.equal(await panel.locator('[aria-pressed=true]').textContent(),'简体中文');
+  await page.keyboard.press('Escape');
+  assert.equal(await panel.isVisible(),false);
+  await languageButton.click();
+  await panel.locator('[data-language=en]').click();
+  await page.waitForSelector('html[lang=en-NZ]');
+  await showNav();
+  await languageButton.click();
+  await panel.locator('[data-language=zh]').click();
+  await page.waitForSelector('html[lang=zh-Hans]');
+  assert.equal(await page.locator('#footer [data-language=zh]').getAttribute('aria-pressed'),'true');
+  stage='project lookup';
   await page.click('.header-search');await page.fill('#site-search input','Taharoto');
   await page.click('#site-search a[href="#project/r06"]');
   await page.waitForSelector('.project-overview-address');await fits('project');
@@ -109,6 +151,14 @@ async function check(browser,[width,height]){
   assert.equal(await page.locator('#projectList article').count(),36);
   await page.click('[data-page="home"] [data-mode="edit"]');
   const frame=page.frameLocator('#frame'),key='[data-edit="hero.title0.zh"]';
+  stage='studio language';
+  await frame.locator(key).waitFor({state:'attached'});
+  for(const lang of ['en','zh']){
+    if(await frame.locator('.menu').isVisible())await frame.locator('.menu').click();
+    await frame.locator('.lang').click();
+    await frame.locator('#submenu-language [data-language='+lang+']').click();
+    await frame.locator('[data-edit="hero.title0.'+lang+'"]').waitFor({state:'attached'});
+  }
   stage='inline edit';await frame.locator(key).fill('草稿编辑');await page.click('#formMode');
   const inp=page.locator('#fields [data-key="hero.title0.zh"] input');
   assert.equal(await inp.inputValue(),'草稿编辑');await fits('form');await inp.fill('测试文案');
