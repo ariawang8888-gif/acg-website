@@ -25,7 +25,8 @@ async function check(browser,[width,height]){
  }
  const valid=()=>{assert.equal(published,0);assert.deepEqual(site.content,{})};
  context.on('page',p=>{p.on('pageerror',e=>jsErrors.push(e.message));p.setDefaultTimeout(8500)});
- await context.route('**/*',async route=>{
+ // Let the browser resolve its own blob: previews. WebKit sends them through wildcard routes.
+ await context.route(/^https?:/,async route=>{
   const req=route.request(),url=new URL(req.url()),p=url.pathname;
   const reply=(json,status=200)=>route.fulfill({json,status,headers:{'access-control-allow-origin':'*'}});
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,x-upsert,cache-control,pragma'}});
