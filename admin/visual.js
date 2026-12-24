@@ -5,7 +5,7 @@ window.createVisualEditor = function(frame, hooks) {
   const sheet=doc.createElement('link');
   sheet.rel='stylesheet';sheet.href='./admin/canvas.css?v=visual2';doc.head.append(sheet);
   api.visual=true;
-  let active=null, edit=true, composing=false, fields=new Map(), heroIndex=0;
+  let active=null, edit=true, formMode=false, composing=false, fields=new Map(), heroIndex=0;
   const target=node=>node?.closest?.('[contenteditable][data-edit]');
   const byKey=k=>[...doc.querySelectorAll('[data-edit]')].filter(n=>n.dataset.edit===k);
   const plain=doc.createElement('div');
@@ -26,11 +26,11 @@ window.createVisualEditor = function(frame, hooks) {
     b.type='button';b.textContent=label;b.className=cls;b.dataset.studioAction=action;parent.append(b);
     return b;
   }
-  function attach(model,editing){
-    edit=editing;active=null;composing=false;heroIndex=0;
+  function attach(model,editing,classic=false){
+    edit=editing;formMode=editing&&classic;active=null;composing=false;heroIndex=0;
     fields=new Map(model.fields.filter(f=>f.type==='text').map(f=>[f.key,f]));
     doc.querySelectorAll('form').forEach(form=>form.inert=true);
-    if(!edit)return;
+    if(!edit||formMode)return;
     doc.querySelectorAll('[data-part]').forEach(n=>{
       const id=n.closest('[data-block]').dataset.block,part=n.dataset.part;
       n.dataset.edit=id+':'+part;
@@ -154,6 +154,19 @@ window.createVisualEditor = function(frame, hooks) {
     if(anchor)e.preventDefault();
     if(edit&&target(n)){e.stopImmediatePropagation();begin(target(n));return}
     if(active)finish();
+    if(formMode){
+      const block=n.closest('[data-block]'),key=n.closest('[data-edit]')?.dataset.edit;
+      if(block||fields.has(key)){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(block)hooks.panel('sections',block.dataset.block);
+        else{
+          const project=n.closest('[data-open]')?.dataset.open;
+          if(project&&fields.get(key).inlineOnly)hooks.open(project);
+          hooks.panel('text',key);
+        }
+        return;
+      }
+    }
     const action=n.closest('[data-studio-action]');
     if(action){
       e.preventDefault();e.stopImmediatePropagation();
@@ -182,7 +195,12 @@ window.createVisualEditor = function(frame, hooks) {
       const block=n.closest('[data-block]');
       if(block){hooks.panel('sections',block.dataset.block);return}
       if(n.dataset.cover){hooks.cover(n.dataset.cover);return}
-      if(n.dataset.address){hooks.open('project/'+n.dataset.address,n.dataset.address+'.address');return}
+      if(n.dataset.address){
+        const key=n.dataset.address+'.address';
+        hooks.open('project/'+n.dataset.address,key);
+        if(formMode)hooks.panel('text',key);
+        return;
+      }
       const media=n.closest('[data-media]')||n.closest('[data-photo]')?.querySelector('img');
       if(media?.dataset.media&&!n.closest('.btn,.card-action')){hooks.panel('image',media.dataset.media);return}
       if(n.closest('.hero')&&!anchor){hooks.panel('image','hero'+heroIndex);return}

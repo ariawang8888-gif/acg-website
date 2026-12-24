@@ -24,11 +24,21 @@
     clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;
     timer=setTimeout(()=>$('notice').hidden=true,4800);
   }
-  function choose(title,msg,options){
+  function choose(title,msg,options,changes=[]){
     const dialog=$('dialog'),actions=$('actions');
+    const list=$('changes');list.replaceChildren();list.hidden=!changes.length;
+    for(const {label,description,photo} of changes){
+      const item=el('div',list);
+      el('strong',item,label);el('span',item,description);
+      if(filePattern.test(photo)){
+        const img=el('img',item);
+        img.src=urls[photo]||publicURL(photo);img.alt=label;
+      }
+    }
+    list.scrollTop=0;
     $('heading').textContent=title;$('message').textContent=msg;actions.replaceChildren();
     actions.classList.toggle('stacked',options.length>1);dialog.returnValue='';
-    button(actions,'取消',()=>dialog.close(''));
+    button(actions,options.length?'取消':'关闭',()=>dialog.close(''));
     options.forEach(([label,id])=>button(actions,label,()=>dialog.close(id),options.length===1?'primary':''));
     dialog.showModal();
     return new Promise(resolve=>dialog.onclose=()=>resolve(dialog.returnValue));
@@ -40,7 +50,7 @@
     busy=flag;
     for(const id of ['more','enter','toggle'])$(id).disabled=flag;
     setButtons();
-    document.querySelector('.desk').inert=flag;
+    for(const id of ['overview','editorTools','editorDesk'])$(id).inert=flag;
   }
   function updateSession(s){
     if(!s?.access_token||!s?.refresh_token)throw Error('账号或密码不正确，请重新输入。');
@@ -107,6 +117,7 @@
   const basePages=[['home','首页'],['about','关于我们'],['contact','联系我们'],['projects','项目列表']];
   const categories=[['residential','住宅项目'],['commercial','商业项目']];
   let category='',canvas,reading=false,saved,savedAt,publishedAt,last,groupId='',search='';
+  let classic=false,formTab='text',filter='',hasOpened=false;
   const undoStack=[],redoStack=[];
   const compact=()=>window.matchMedia('(max-width:860px)').matches;
   function snapshot(data){
@@ -161,7 +172,8 @@
   }
   function instructions(field){
     const message=reading?'草稿预览 · 当前修改仅在工作台可见':field?
-      field.label+(field.shared?' · 双语共用':'')+' · 按 Esc 取消':'点击页面文字直接编辑，点击图片替换。';
+      field.label+(field.shared?' · 双语共用':'')+' · 按 Esc 取消':classic?
+      '在左侧表单里修改内容，也可以点击预览中的文字或图片定位到对应栏目。':'点击页面文字直接编辑，点击图片替换。';
     $('instruction').textContent=message;
     $('context').classList.toggle('active',!!field);
     $('done').hidden=!field;
@@ -171,7 +183,7 @@
     canvas.finish();
     const view=category?route+'/'+category:route;
     model=api.show(doc,urls,view,lang,reset,!reading);
-    canvas.attach(model,!reading);
+    canvas.attach(model,!reading,classic);
     $('online').href='../#'+view;instructions();
   }
   function changed(focus,refresh=false){
@@ -195,15 +207,20 @@
     if(!basePages.some(([id])=>id===root)&&!(root==='project'&&api.catalog.some(p=>p.id===part)))return;
     canvas.finish();groupId='';route=root==='project'?name:root;
     category=root==='projects'&&['residential','commercial'].includes(part)?part:'';
-    select('');fillRoutes();redraw(true);
+    hasOpened=true;layout(false);fillRoutes();redraw(true);select('');
     if(root==='about'&&part){
       const selector=part==='founders'?'.founders':'#about-capabilities';
       frame.contentWindow.document.querySelector(selector)?.scrollIntoView({block:'start'});
     }
-    if(key&&!reading)canvas.focusText(key);
+    if(key&&!reading&&!classic)canvas.focusText(key);
   }
   function select(name){
+    if(classic&&!reading){
+      if(['text','image','sections'].includes(name))formTab=name;
+      if(!name)name=formTab;
+    }
     tab=name;
+    $('closePanel').hidden=classic&&!reading&&name===formTab;
     for(const id of Object.keys(tabs))$(id).setAttribute('aria-pressed',String(id===tab));
     $('panel').hidden=!name;
     if(name){$('panelTitle').textContent=tabs[name];panel(true)}
@@ -218,15 +235,10 @@
       items[0].classList.add('selected');
       items[0].scrollIntoView({block:'nearest',behavior:'instant'});
       if(name==='image')canvas.focusItem(k);
+      if(classic)items[0].querySelector('textarea,input:not([type=file]),button.upload')?.focus({preventScroll:true});
     }
   }
-  function toggleReading(){
-    canvas.finish();reading=!reading;select('');
-    $('studio').classList.toggle('is-reading',reading);
-    $('toggle').setAttribute('aria-pressed',String(reading));
-    $('toggleLabel').textContent=reading?'返回编辑':'预览草稿';
-    redraw();
-  }
+  function toggleReading(){switchMode(!reading,classic)}
   function fitPreview(){
     const width=frame.parentElement.clientWidth;
     if(!width)return;
@@ -277,7 +289,171 @@
       add:after=>addSection(after,true)
     });
     $('route').onchange=()=>open($('route').value);
-    open('home');
+    readLocation();
+  }
+  // Both editors and the overview use the same working document and saved revision.
+  function layout(overview){
+    $('overview').hidden=!overview;
+    $('editorDesk').hidden=$('editorTools').hidden=overview;
+    $('studio').classList.toggle('is-reading',reading);
+    $('studio').classList.toggle('is-classic',classic&&!reading);
+    $('visualMode').setAttribute('aria-pressed',String(!classic&&!reading));
+    $('formMode').setAttribute('aria-pressed',String(classic&&!reading));
+    $('toggle').setAttribute('aria-pressed',String(reading));
+    $('toggleLabel').textContent=reading?'返回编辑':'预览草稿';
+    const mode=reading?'preview':classic?'form':'edit';
+    const view=route+(category?'/'+category:'');
+    const fragment=overview?'#dashboard':'#'+mode+'/'+view;
+    if(location.hash!==fragment)history.replaceState(null,'',fragment);
+  }
+  function switchMode(preview,useForm){
+    if(busy)return;
+    canvas.finish();groupId='';
+    reading=preview;classic=useForm;
+    layout(false);fillRoutes();redraw();select('');
+  }
+  function launch(page,mode){
+    reading=mode==='preview';classic=mode==='form';
+    formTab='text';open(page);
+  }
+  function dashboard(){
+    canvas.finish();clearTimeout(typing);groupId='';
+    layout(true);renderOverview();
+  }
+  function readLocation(){
+    const [,mode,page]=location.hash.match(/^#(edit|form|preview)\/(.+)$/)||[];
+    if(basePages.some(([id])=>page===id)||api.catalog.some(p=>page==='project/'+p.id)||
+        categories.some(([cat])=>page==='projects/'+cat))launch(page,mode);
+    else dashboard();
+  }
+  window.addEventListener('hashchange',()=>{
+    if(!session||!canvas||$('studio').hidden)return;
+    if(busy||$('dialog').open){layout(!$('overview').hidden);return}
+    readLocation();
+  });
+  $('backToPages').onclick=dashboard;
+  $('visualMode').onclick=()=>switchMode(false,false);
+  $('formMode').onclick=()=>switchMode(false,true);
+  $('resume').onclick=()=>{reading=false;open(route+(category?'/'+category:''))};
+
+  function titleFor(page){
+    const project=api.catalog.find(p=>page==='project/'+p.id);
+    return project?labelFor(project):basePages.find(([id])=>page===id)?.[1]||'全站';
+  }
+  // Compare against the public snapshot, including earlier changes by other editors.
+  function changeList(next){
+    const rows=[];
+    for(const bucket of ['texts','images']){
+      const from=live[bucket],to=next[bucket];
+      for(const key of new Set([...Object.keys(from),...Object.keys(to)])){
+        if(from[key]===to[key])continue;
+        const prefix=key.split('.')[0],project=api.catalog.find(p=>p.id===prefix);
+        const page=project?'project/'+project.id:/^(hero|intro|feature)/.test(prefix)?'home':
+          /^(about|awards|capabilities|mark)/.test(prefix)?'about':prefix==='projects'?'projects':
+          /^(contact|office\.)/.test(key)?'contact':/^(nick|jason|founders|service)/.test(prefix)?'shared':'global';
+        const area=page==='shared'?'首页和关于我们':page==='global'?'全站共用':titleFor(page);
+        const image=bucket==='images',lang=key.endsWith('.zh')?'中文':key.endsWith('.en')?'英文':'双语';
+        let detail=image?'图片':'文字';
+        const photoNumber=key.match(/\.photo(\d+)$/),slide=key.match(/^hero(\d+)$/);
+        if(slide)detail='轮播图 '+(+slide[1]+1);
+        else if(photoNumber)detail='相册图 '+(+photoNumber[1]+1);
+        else if(key.endsWith('.cover'))detail='项目封面';
+        else if(key.endsWith('.portrait'))detail=prefix==='nick'?'Nick 头像':'Jason 头像';
+        else if(key.endsWith('.bg')||key==='about-bg')detail='背景图';
+        else if(key==='brand')detail='网站标志';
+        else if(key.endsWith('.address'))detail='项目地址';
+        else if(key.endsWith('.name'))detail='名称';
+        const label=area+' · '+lang+' · '+detail;
+        let description;
+        if(image)description=to[key]?'替换图片':'恢复原图';
+        else description=(from[key]??'原始文案')+' → '+(to[key]??'恢复原文');
+        rows.push({page,label,description,photo:image?to[key]:null});
+      }
+    }
+    const before=new Map(live.sections.map(b=>[b.id,b])),after=new Map(next.sections.map(b=>[b.id,b]));
+    const predecessors=blocks=>{
+      const seen=new Map(),prev=new Map();
+      for(const b of blocks){
+        if(!before.has(b.id)||!after.has(b.id))continue;
+        const slot=b.route+'/'+b.after;
+        prev.set(b.id,seen.get(slot));seen.set(slot,b.id);
+      }
+      return prev;
+    };
+    const a=predecessors(live.sections),b=predecessors(next.sections);
+    for(const id of new Set([...before.keys(),...after.keys()])){
+      const old=before.get(id),current=after.get(id),block=current||old;
+      if(old&&current&&a.get(id)===b.get(id)&&same({sections:[old]},{sections:[current]}))continue;
+      const action=!old?'新增板块':!current?'删除板块':'修改板块';
+      rows.push({page:block.route,label:titleFor(block.route)+' · '+action,photo:block.image,
+        description:[block.title.zh,block.body.zh,block.title.en,block.body.en].filter(Boolean).join('\n')||'图片板块'});
+    }
+    return rows;
+  }
+  $('review').onclick=()=>choose('与当前官网对比',dirty?'包含尚未保存的修改。保存草稿后才能发布。':'以下改动已保存为共享草稿，尚未发布。',[],changeList(doc));
+
+  const pageArt={
+    home:['hero0','home-carousel-refresh-20261120-1'],
+    about:['about-bg','5-macmurray-road'],
+    contact:['contact.bg','54-taharoto-road'],
+    projects:['r02.cover','244-246-victoria-avenue']
+  };
+  function thumbnail(parent,key,original){
+    const name=doc.images[key],img=el('img',parent);
+    img.alt='';img.loading='lazy';img.decoding='async';
+    img.src=filePattern.test(name)?urls[name]||publicURL(name):'../images/'+original+'.webp';
+  }
+  function actionsFor(parent,page){
+    const bar=el('div',parent,null,'edit-actions');
+    for(const [mode,label] of [['edit','可视化编辑'],['form','表单编辑'],['preview','预览']]){
+      const btn=button(bar,label,()=>launch(page,mode));
+      btn.title=label+' · '+titleFor(page);btn.setAttribute('aria-label',btn.title);
+      btn.dataset.mode=mode;
+    }
+  }
+  function renderOverview(){
+    const changes=changeList(doc),affected=new Set(changes.map(x=>x.page));
+    if(affected.has('shared')){affected.add('home');affected.add('about')}
+    $('versionInfo').textContent='共享草稿第 '+rev+' 版 · '+dateLabel(savedAt)+'　'+(dirty?'有未保存的修改':changes.length?'草稿已保存，尚未发布':'与官网同步');
+    $('review').disabled=!changes.length;
+    $('review').textContent=changes.length?'核对改动 ('+changes.length+')':'核对改动';
+    $('resume').hidden=!hasOpened;
+    const pages=$('pageList');pages.replaceChildren();
+    for(const [page,title] of basePages){
+      const item=el('article',pages,null,'page-tile');item.dataset.page=page;
+      thumbnail(item,...pageArt[page]);
+      const name=el('h3',item,title);
+      if(affected.has(page))el('small',name,'有改动');
+      actionsFor(item,page);
+    }
+    const source=new Map(frame.contentWindow.PROJECTS.map(p=>[p.id,p]));
+    const list=$('projectList'),search=$('searchProjects');
+    const render=()=>{
+      const q=search.value.trim().toLowerCase();list.replaceChildren();
+      for(const p of api.catalog){
+        if(filter&&filter!==p.cat)continue;
+        const page='project/'+p.id,info=source.get(p.id),name=labelFor(p);
+        const address=doc.texts[p.id+'.address']||info.en?.split('\n')[0]||'';
+        if(q&&!(name+' '+address+' '+p.id).toLowerCase().includes(q))continue;
+        const item=el('article',list,null,'project-row');item.dataset.page=page;
+        thumbnail(item,p.id+'.cover',info.image);
+        const meta=el('div',item,null,'project-meta');
+        el('span',meta,categories.find(([cat])=>cat===p.cat)?.[1]);
+        if(affected.has(page))el('small',meta,'有改动');
+        el('h4',meta,name);
+        actionsFor(item,page);
+      }
+      const count=list.childElementCount;
+      $('resultCount').textContent=String(count);
+      if(!count)el('p',list,'没有找到匹配的项目，请更换关键词或分类。','empty-list');
+    };
+    const buttons=[...$('filters').querySelectorAll('button')];
+    for(const btn of buttons)btn.onclick=()=>{
+      filter=btn.dataset.filter;
+      for(const b of buttons)b.setAttribute('aria-pressed',String(b===btn));
+      render();
+    };
+    search.oninput=render;render();
   }
   function pagesPanel(){
     const finder=el('input',pane);finder.type='search';finder.placeholder='搜索页面或项目名称';
@@ -365,7 +541,7 @@
   function addSection(after,inline=false){
     const block={id:crypto.randomUUID(),route,after,title:{},body:{}};
     doc.sections.push(block);remember();redraw();
-    if(inline){
+    if(inline&&!classic){
       select('');canvas.focusText(block.id+':title');
     }else{
       panel(false);
@@ -409,9 +585,9 @@
     else if(tab==='history')versionPanel();
     else if(tab==='sections')sections();
     else{
-      if(tab==='text')el('p',pane,'可直接在页面里点击文字修改，也可以在这里逐项编辑。','hint');
+      if(tab==='text')el('p',pane,classic?'逐项修改下方文字，预览会同步更新。':'可直接在页面里点击文字修改，也可以在这里逐项编辑。','hint');
       if(tab==='image')el('p',pane,'图片在中英文版共用。支持 20 MB 以内的 JPG、PNG 和 WebP，上传时会自动压缩。','hint');
-      if(route==='projects'||(route==='home'&&tab==='image'))el('p',pane,'点击卡片上的名称可直接改字，点击封面可换图。要编辑项目详情，请在页面列表选择对应项目。','hint');
+      if(route==='projects'||(route==='home'&&tab==='image'))el('p',pane,'请在页面列表选择具体项目，修改项目名称、地址、封面和相册。','hint');
       let last;
       for(const f of model.fields.filter(f=>f.type===tab&&!f.inlineOnly)){
         if(last!==f.group){last=f.group;group(last)}
@@ -458,7 +634,8 @@
       if(publish){
         if(same(saved,live))return;
         validate();
-        if(!await choose('将已保存的草稿发布到官网？','将发布共享草稿第 '+rev+' 版，包括所有页面的中英文内容和图片。确认后，访客刷新官网即可看到修改。',[['确认发布','yes']]))return;
+        const changes=changeList(saved);
+        if(!await choose('将已保存的草稿发布到官网？','共享草稿第 '+rev+' 版将整站发布，包含所有页面和语言的改动。请核对下方内容，确认后访客刷新即可看到更新。',[['确认发布','yes']],changes))return;
         if(dirty||!same(doc,saved))throw Error('草稿有新修改，请先保存。');
       }
       lock(true);status(publish?'正在发布…':'正在保存…');
@@ -480,7 +657,7 @@
       }else{
         saved=normal(changes);last=snapshot(doc);groupId='';sync();
       }
-      fillRoutes();redraw();panel(false);
+      if($('overview').hidden){fillRoutes();redraw();panel(false)}else renderOverview();
       notice(publish?'发布成功，官网已更新。':'共享草稿已保存，官网保持不变。');
     }catch(e){status(label);notice(e.message)}finally{lock(false)}
   }
@@ -495,13 +672,16 @@
       }
       if(action==='reload')await load();
       else{doc=normal(action==='live'?live:previous);remember()}
-      fillRoutes();redraw();panel(true);
+      if($('overview').hidden){fillRoutes();redraw();panel(true)}else renderOverview();
       notice(action==='reload'?'已载入共享草稿。':'已载入编辑区，官网保持不变。');
     }catch(e){notice(e.message)}finally{lock(false)}
   }
   async function more(){
     const action=await choose('版本和账号','info@nzacg.com\n共享草稿第 '+rev+' 版。',[['管理版本','history'],['退出登录','exit']]);
-    if(action==='history')select('history');
+    if(action==='history'){
+      if(!$('overview').hidden)open(route);
+      select('history');
+    }
     else if(action)await restore(action);
   }
   $('login').onsubmit=async e=>{

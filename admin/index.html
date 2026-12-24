@@ -7,10 +7,10 @@
 <meta name="referrer" content="same-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ztiysecahdoiovrgwnjc.supabase.co; img-src 'self' blob: data: https://ztiysecahdoiovrgwnjc.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>网站工作台 | Auckland Construction Group</title>
-<link rel="stylesheet" href="studio.css?v=visual2">
+<link rel="stylesheet" href="studio.css?v=studio3">
 <script src="../content.js?v=visual2" defer></script>
-<script src="visual.js?v=visual2" defer></script>
-<script src="studio.js?v=visual2" defer></script>
+<script src="visual.js?v=studio3" defer></script>
+<script src="studio.js?v=studio3" defer></script>
 </head>
 <body>
 <main id="entry">
@@ -41,7 +41,49 @@
     <button id="publish" class="primary">发布到官网</button>
     <button id="more" title="版本和账号" aria-label="版本和账号">•••</button>
   </header>
-  <div class="desk">
+  <main id="overview" hidden aria-labelledby="overviewTitle">
+    <div class="library">
+      <div class="library-heading">
+        <div><h2 id="overviewTitle">页面总览</h2><p id="versionInfo"></p></div>
+        <div class="library-actions">
+          <a href="../" target="_blank" rel="noopener">查看官网 ↗</a>
+          <button id="review">核对改动</button>
+          <button id="resume" class="primary" hidden>继续编辑</button>
+        </div>
+      </div>
+      <div class="page-grid" id="pageList"></div>
+      <div class="catalog-heading">
+        <h3>项目详情 <span id="resultCount" aria-live="polite"></span></h3>
+        <div class="switch" id="filters" role="group" aria-label="项目分类">
+          <button data-filter="" aria-pressed="true">全部</button>
+          <button data-filter="residential" aria-pressed="false">住宅</button>
+          <button data-filter="commercial" aria-pressed="false">商业</button>
+        </div>
+        <input type="search" id="searchProjects" placeholder="搜索项目名称或地址" aria-label="搜索项目名称或地址">
+      </div>
+      <div id="projectList"></div>
+    </div>
+  </main>
+      <div class="tools" id="editorTools">
+        <button id="backToPages" title="返回页面总览" aria-label="返回页面总览"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M4 12h17"/></svg>总览</button>
+        <select id="route" aria-label="选择要编辑的页面"></select>
+        <div class="switch languages"><button id="zh" aria-pressed="true">中文</button><button id="en" aria-pressed="false">EN</button></div>
+        <div class="switch" id="editorMode" role="group" aria-label="编辑方式">
+          <button id="visualMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M13 4H4v16h16v-9M18 3l3 3-9 9-4 1 1-4Z"/></svg>可视化编辑</button>
+          <button id="formMode" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h1m3 0h6M7 12h1m3 0h6M7 16h1m3 0h6"/></svg>表单编辑</button>
+        </div>
+        <div class="history-controls">
+          <button id="undo" title="撤销" aria-label="撤销" disabled><svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
+          <button id="redo" title="重做" aria-label="重做" disabled><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg></button>
+        </div>
+        <div class="space"></div>
+        <div class="switch devices">
+          <button id="desktop" title="电脑视图" aria-label="电脑视图" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg></button>
+          <button id="mobile" title="手机视图" aria-label="手机视图" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
+        </div>
+        <button id="toggle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="toggleLabel">预览草稿</span></button>
+      </div>
+  <div class="desk" id="editorDesk">
     <nav class="rail" aria-label="网站管理">
       <button id="pages" aria-pressed="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z M14 3v6h5 M9 13h7m-7 4h5"/></svg>页面</button>
       <button id="text" aria-pressed="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3M12 4v16M8 20h8"/></svg>文字</button>
@@ -55,20 +97,6 @@
       <div id="fields"></div>
     </aside>
     <section class="preview">
-      <div class="tools">
-        <select id="route" aria-label="选择要编辑的页面"></select>
-        <div class="switch languages"><button id="zh" aria-pressed="true">中文</button><button id="en" aria-pressed="false">EN</button></div>
-        <div class="history-controls">
-          <button id="undo" title="撤销" aria-label="撤销" disabled><svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
-          <button id="redo" title="重做" aria-label="重做" disabled><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg></button>
-        </div>
-        <div class="space"></div>
-        <div class="switch devices">
-          <button id="desktop" title="电脑视图" aria-label="电脑视图" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg></button>
-          <button id="mobile" title="手机视图" aria-label="手机视图" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
-        </div>
-        <button id="toggle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="toggleLabel">预览草稿</span></button>
-      </div>
       <div class="context" id="context">
         <span id="instruction">点击页面文字直接编辑，点击图片替换。</span>
         <button id="done" hidden>完成编辑</button>
@@ -79,7 +107,7 @@
 </div>
 <dialog id="dialog"><form method="dialog">
 <h2 id="heading"></h2><p id="message"></p>
-<div id="actions"></div>
+<div id="changes" hidden></div><div id="actions"></div>
 </form></dialog>
 <div id="notice" role="status" hidden></div>
 </body>
