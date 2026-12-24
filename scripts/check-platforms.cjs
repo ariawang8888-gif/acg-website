@@ -1,0 +1,112 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const engine=process.argv[2], pw=require('playwright');
+const origin='https://acg.test';
+const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[1024,768],[1440,900]];
+async function check(browser,[width,height]){
+ const context=await browser.newContext({viewport:{width,height},hasTouch:width<=768,isMobile:width<=768&&engine!=='firefox',deviceScaleFactor:width<=430?2:1,reducedMotion:width===768?'reduce':'no-preference'});
+ const jsErrors=[],missing=[],hits=new Set();
+ const site={content:{}},studio={revision:0,draft:{},previous:null},media=new Map();
+ let uploads=0,published=0;
+ const valid=()=>{assert.equal(published,0);assert.deepEqual(site.content,{})};
+ context.on('page',p=>{p.on('pageerror',e=>jsErrors.push(e.message));p.setDefaultTimeout(8500)});
+ await context.route('**/*',async route=>{
+  const req=route.request(),url=new URL(req.url()),p=url.pathname;
+  const reply=(json,status=200)=>route.fulfill({json,status,headers:{'access-control-allow-origin':'*'}});
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,x-upsert,cache-control,pragma'}});
+  if(url.origin===origin){
+   const item='.'+p+(p.endsWith('/')?'index.html':'');
+   if(!fs.existsSync(item)){if(p!=='/favicon.ico')missing.push(p);return route.fulfill({status:404})}
+   hits.add(p);
+   if(p.includes('first-')||p.endsWith('20261120-1.webp'))await new Promise(resolve=>setTimeout(resolve,750));
+   return route.fulfill({path:item});
+  }
+  if(!url.hostname.endsWith('.supabase.co'))return route.fulfill({contentType:'text/html',body:''});
+  if(p.includes('/acg_live'))return reply([site]);
+  if(p.includes('/token'))return req.postDataJSON().password==='sample'?reply({access_token:'dummy',refresh_token:'dummy',expires_in:3600}):reply({},400);
+  if(req.headers().authorization!=='Bearer dummy')return reply({},401);
+  if(p.includes('/acg_studio'))return reply([studio]);
+  if(p.includes('/acg_save')){
+   const d=req.postDataJSON();
+   if(d.expected!==studio.revision)return reply({},409);
+   studio.draft=d.changes;
+   if(d.publish){published++;site.content=d.changes}
+   return reply(++studio.revision);
+  }
+  if(p.includes('/object/')){
+   const key=p.split('/').pop();
+   if(req.method()==='POST'){media.set(key,req.postDataBuffer());uploads++;return reply({})}
+   if(req.method()==='GET')return route.fulfill({body:media.get(key),contentType:'image/webp'});
+   return reply({});
+  }
+  return reply({},404);
+ });
+ const page=await context.newPage();
+ let stage='home';
+ const fits=async name=>{
+  const over=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  assert(over<=2,name+' horizontal overflow '+over);
+ };
+ try{
+  await page.goto(origin,{waitUntil:'domcontentloaded'});
+  const brand=page.locator('.brand img'),first=page.locator('.hero-photos picture img');
+  await brand.evaluate(img=>img.decode());
+  assert((await brand.getAttribute('src')).startsWith('data:image/webp'));
+  assert(await page.locator('.hero-photos').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/webp')));
+  await first.evaluate(img=>img.decode());
+  assert(await first.evaluate(img=>getComputedStyle(img).opacity==='1'&&img.naturalWidth>0));
+  assert.equal((hits.has('/images/acg-first-portrait.webp')||hits.has('/images/acg-first-portrait.avif')),width<=520);
+  assert.equal((hits.has('/images/home-carousel-refresh-20261120-1.webp')||hits.has('/images/acg-first-wide.avif')),width>520);
+  await fits('home');
+  if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}
+  await page.click('.lang');await page.waitForSelector('html[lang=zh-Hans]');
+  await page.click('.header-search');await page.fill('#site-search input','Taharoto');
+  await page.click('#site-search a[href="#project/r06"]');
+  await page.waitForSelector('.project-overview-address');await fits('project');
+  await page.click('button[data-step="1"]');
+  await page.waitForSelector('[data-photo]:nth-of-type(2)[aria-pressed=true]');
+  for(const name of ['projects/residential','projects/commercial','about','contact']){
+   stage=name;
+   await page.goto(origin+'/#'+name);
+   await page.waitForSelector(name.startsWith('projects')?'.grid .card':name==='about'?'.founder-profile':'#enquiry');
+   await fits(name);
+  }
+  console.log('PASS public',engine,width,'brand, first picture, language, menu, search, projects, gallery, about, contact');
+  stage='studio login';
+  await page.goto(origin+'/admin/');await page.waitForSelector('#login');await fits('login');
+  await page.fill('#email','studio@example.test');await page.fill('#password','sample');await page.click('#enter');
+  await page.waitForSelector('#overview');await fits('overview');
+  assert.equal(await page.locator('#projectList article').count(),36);
+  await page.click('[data-page="home"] [data-mode="edit"]');
+  const frame=page.frameLocator('#frame'),key='[data-edit="hero.title0.zh"]';
+  stage='inline edit';await frame.locator(key).fill('草稿编辑');await page.click('#formMode');
+  const inp=page.locator('#fields [data-key="hero.title0.zh"] input');
+  assert.equal(await inp.inputValue(),'草稿编辑');await fits('form');await inp.fill('测试文案');
+  await page.click('#visualMode');assert.equal(await frame.locator(key).textContent(),'测试文案');await fits('visual');
+  stage='image';
+  await page.click('#image');await page.locator('[data-key=hero0] input').setInputFiles('images/director-nick.jpg');
+  await page.waitForSelector('[data-key=hero0] img[src^="blob:"]');
+  assert.equal(await frame.locator('.hero-photos picture source').count(),0);
+  stage='blocks';await page.click('#sections');await page.click('#add');
+  await page.fill('#fields input:not([type=file])','测试板块');
+  await page.click('#toggle');await frame.locator('.cms-section h2').waitFor();
+  assert.equal(await frame.locator('[contenteditable]').count(),0);valid();
+  stage='save';await page.click('#save');await page.waitForSelector('#publish:enabled');valid();
+  await page.click('#publish');await page.click('#actions button:first-child');valid();
+  assert.equal(uploads,1);assert.equal(studio.revision,1);
+  await page.click('#publish');await page.click('#actions .primary');await page.waitForSelector('#sync[data-phase=live]');
+  assert.equal(published,1);assert.equal(uploads,2);
+  await page.goto(origin);await page.waitForSelector('.cms-section');
+  assert((await page.locator('.hero h1').innerText()).includes('测试文案'));
+  assert.equal(await page.locator('.hero-photos picture source').count(),0);
+  assert.deepEqual(missing,[]);assert.deepEqual(jsErrors,[]);
+  console.log('PASS studio',engine,width,'form, visual, uploads, section, preview, private drafts, explicit publication (mocks)');
+ }catch(e){
+  console.error('FAIL',engine,width,stage,e.message.slice(0,400),jsErrors.slice(0,2),missing.slice(0,2));
+  process.exitCode=1;
+ }finally{await context.close()}
+}
+(async()=>{
+ const browser=await pw[engine].launch();
+ try{for(const size of cases)await check(browser,size)}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

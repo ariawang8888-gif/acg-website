@@ -1,0 +1,33 @@
+name: ACG site and studio browser checks
+on:
+  push:
+    branches: [qa/acg-browsers]
+permissions:
+  contents: read
+jobs:
+  browsers:
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            engine: chromium
+          - os: ubuntu-latest
+            engine: firefox
+          - os: macos-latest
+            engine: webkit
+          - os: windows-latest
+            engine: chromium
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build.js --check
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - run: npx --no-install playwright install --with-deps ${{ matrix.engine }}
+      - run: node scripts/check-platforms.cjs ${{ matrix.engine }}

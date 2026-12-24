@@ -1,4 +1,6 @@
 const main = document.querySelector('main');
+// Keep the embedded brand on every render, independent of any custom CMS image.
+const initialLogo = document.querySelector('.brand img')?.getAttribute('src') || './images/acg-brand-original.png';
 const t = (en, zh) => language === 'zh' ? zh : en;
 const email = 'info@nzacg.com';
 const phone = '0800 168 100';
@@ -37,7 +39,8 @@ const homeResidentialProjects = [
  ...featuredResidentialIds.map(id => residentialProjects.find(project => project.id === id)).filter(Boolean),
  ...residentialProjects.filter(project => !featuredResidentialIds.includes(project.id))
 ];
-let language = localStorage.getItem('acg-language') === 'zh' ? 'zh' : 'en';
+let language = 'en';
+try { if (localStorage.getItem('acg-language') === 'zh') language = 'zh'; } catch { /* Restricted storage */ }
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const photo = (p,defer=false) => p.image ? '<img loading="lazy" fetchpriority="low" '+(defer?'data-src':'src')+'="./images/'+p.image+'.webp" alt="'+esc(p.name)+'">' : '<span class="photo-empty" aria-hidden="true">ACG</span>';
 const button = (label,link,light=false) => '<a class="btn '+(light?'light':'')+'" href="'+link+'">'+label+' <span aria-hidden="true">→</span></a>';
@@ -85,24 +88,25 @@ function whyChooseACG() {
   </section>`;
 }
 function home() {
- return '<section class="hero"><div class="hero-photos" aria-hidden="true"><img src="./images/home-carousel-refresh-20261120-1.webp" alt="" fetchpriority="high" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-2.webp" alt="" loading="lazy" fetchpriority="low" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-3.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-4.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-5.webp" alt="" loading="lazy" fetchpriority="low" decoding="async"></div><div class="wrap"><div class="eyebrow">'+t('Auckland · Design · Build','奥克兰 · 设计 · 施工')+'</div><h1>'+t('Auckland’s Trusted','值得信赖的奥克兰')+'<span>'+t('Building Partner','建筑合作伙伴')+'</span></h1><p>'+t('Building the kiwi dream project by project.','ACG 建筑艺术臻品 铸就匠心人居典范')+'</p>'+button(t('Our Projects','查看项目'),'#projects',true)+'</div></section><section class="services"><div class="wrap service-grid"><div class="intro"><span class="rule"></span><h2>'+t('Design & Build<br class="service-intro-break"> in Auckland','奥克兰建筑<br>设计与施工')+'</h2><p>'+t('From pre-construction through delivery, we build residential and commercial spaces across Auckland.','奥克兰建工集团（ACG）凭借一系列标志性项目的卓越业绩，成为奥克兰领先的建筑公司之一，提供涵盖商业和住宅领域的全方位建筑服务。')+'</p></div>'+servicesMarkup()+'</div></section>'+'<section class="featured"><div class="wrap feature-grid"><div class="intro"><span class="rule"></span><h2>'+t('Residential Projects','住宅项目')+'</h2><a href="#projects/residential">'+t('View all residential projects','查看全部住宅项目')+' →</a></div><div class="residential-cards">'+homeResidentialProjects.map(p=>card(p,true)).join('')+'</div></div></section>'+directorSection();
+ return '<section class="hero"><div class="hero-photos" aria-hidden="true"><picture><source media="(max-width:520px)" type="image/avif" srcset="./images/acg-first-portrait.avif"><source media="(max-width:520px)" srcset="./images/acg-first-portrait.webp"><source type="image/avif" srcset="./images/acg-first-wide.avif"><img src="./images/home-carousel-refresh-20261120-1.webp" width="1512" height="1040" fetchpriority="high" alt=""></picture><img data-src="./images/home-carousel-refresh-20261120-2.webp" alt="" loading="lazy" fetchpriority="low" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-3.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-4.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async"><img data-src="./images/home-carousel-refresh-20261120-5.webp" alt="" loading="lazy" fetchpriority="low" decoding="async"></div><div class="wrap"><div class="eyebrow">'+t('Auckland · Design · Build','奥克兰 · 设计 · 施工')+'</div><h1>'+t('Auckland’s Trusted','值得信赖的奥克兰')+'<span>'+t('Building Partner','建筑合作伙伴')+'</span></h1><p>'+t('Building the kiwi dream project by project.','ACG 建筑艺术臻品 铸就匠心人居典范')+'</p>'+button(t('Our Projects','查看项目'),'#projects',true)+'</div></section><section class="services"><div class="wrap service-grid"><div class="intro"><span class="rule"></span><h2>'+t('Design & Build<br class="service-intro-break"> in Auckland','奥克兰建筑<br>设计与施工')+'</h2><p>'+t('From pre-construction through delivery, we build residential and commercial spaces across Auckland.','奥克兰建工集团（ACG）凭借一系列标志性项目的卓越业绩，成为奥克兰领先的建筑公司之一，提供涵盖商业和住宅领域的全方位建筑服务。')+'</p></div>'+servicesMarkup()+'</div></section>'+'<section class="featured"><div class="wrap feature-grid"><div class="intro"><span class="rule"></span><h2>'+t('Residential Projects','住宅项目')+'</h2><a href="#projects/residential">'+t('View all residential projects','查看全部住宅项目')+' →</a></div><div class="residential-cards">'+homeResidentialProjects.map(p=>card(p,true)).join('')+'</div></div></section>'+directorSection();
 }
 let homeMediaObserver;
 function scheduleHomeMedia() {
  homeMediaObserver?.disconnect();
  if (document.body.dataset.page !== 'home') return;
  // Hidden carousel frames need not compete with the first image and page styles.
- const first = main.querySelector('.hero-photos img:first-child');
+ const first = main.querySelector('.hero-photos img');
  const slides = main.querySelectorAll('.hero-photos img[data-src]');
  const queueSlides = () => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  first.parentElement.classList.add('is-cycling');
+  if (!first.isConnected || document.body.classList.contains('is-editing') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches || window.navigator?.connection?.saveData) return;
+  first.closest('.hero-photos').classList.add('is-cycling');
   slides.forEach((image, index) => {
    setTimeout(() => {
     if (!image.isConnected) return;
     image.addEventListener('load', () => image.removeAttribute('data-src'), {once:true});
     image.src = image.dataset.src;
-   }, 250 + index * 4000);
+   }, 1800 + index * 5500);
   });
  };
  if (first.complete) queueSlides();
@@ -123,10 +127,17 @@ function scheduleHomeMedia() {
   for (const entry of entries) {
    if (!entry.isIntersecting) continue;
    observer.unobserve(entry.target);
-   loadCard(entry.target);
+   if (entry.target.classList.contains('waiting-bg')) entry.target.classList.remove('waiting-bg');
+   else loadCard(entry.target);
   }
  }, {rootMargin:'300px 0px'});
  cards.forEach(image => homeMediaObserver.observe(image));
+ if (!document.body.classList.contains('is-editing')) {
+  main.querySelectorAll('.founder').forEach(node => {
+   node.classList.add('waiting-bg');
+   homeMediaObserver.observe(node);
+  });
+ }
 }
 function projectList(filter) {
  const list = projects.filter(p=>!categories[filter]||p.cat===filter);
@@ -457,7 +468,7 @@ function setLanguage(next, focusSelector) {
  const values = form ? new FormData(form) : null;
  const scrollPosition = window.scrollY;
  language = next;
- localStorage.setItem('acg-language', language);
+ try { localStorage.setItem('acg-language', language); } catch { /* Keep language in memory. */ }
  render();
  if (values) {
   for (const [key, value] of values) document.querySelector('#enquiry').elements[key].value = value;
@@ -708,7 +719,7 @@ function render() {
  document.title='ACG | Auckland Construction Group';
  document.querySelector('#header').innerHTML=`
   <div class="main-header"><div class="wrap bar">
-   <a class="brand" href="#home"><img src="./images/acg-brand-original.png" alt="Auckland Construction Group" width="842" height="595"></a>
+   <a class="brand" href="#home"><img src="${esc(initialLogo)}" alt="Auckland Construction Group" width="842" height="595"></a>
    <nav id="navigation" class="nav" aria-label="${t('Main navigation','主导航')}">${navigation(page)}<button class="lang" type="button" lang="${t('zh-Hans','en')}">${t('简体中文','English')}</button></nav>
    <div class="header-actions">
     <button class="header-search" type="button" aria-haspopup="dialog" aria-controls="site-search" aria-label="${t('Search website','站内搜索')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>

@@ -293,6 +293,7 @@
   }
   // Both editors and the overview use the same working document and saved revision.
   function layout(overview){
+    if(!overview)thumbnails?.disconnect();
     $('overview').hidden=!overview;
     $('editorDesk').hidden=$('editorTools').hidden=overview;
     $('studio').classList.toggle('is-reading',reading);
@@ -393,15 +394,24 @@
   $('review').onclick=()=>choose('与当前官网对比',dirty?'包含尚未保存的修改。保存草稿后才能发布。':'以下改动已保存为共享草稿，尚未发布。',[],changeList(doc));
 
   const pageArt={
-    home:['hero0','home-carousel-refresh-20261120-1'],
+    home:['hero0','acg-first-small'],
     about:['about-bg','5-macmurray-road'],
     contact:['contact.bg','54-taharoto-road'],
     projects:['r02.cover','244-246-victoria-avenue']
   };
+  const thumbnails='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting||!target.isConnected)continue;
+      target.src=target.dataset.thumb;thumbnails.unobserve(target);
+    }
+  },{root:$('overview'),rootMargin:'200px'}):null;
   function thumbnail(parent,key,original){
     const name=doc.images[key],img=el('img',parent);
     img.alt='';img.loading='lazy';img.decoding='async';
-    img.src=filePattern.test(name)?urls[name]||publicURL(name):'../images/'+original+'.webp';
+    const src=filePattern.test(name)?urls[name]||publicURL(name):'../images/'+original+'.webp';
+    if(thumbnails&&parent.classList.contains('project-row')){
+      img.dataset.thumb=src;thumbnails.observe(img);
+    }else img.src=src;
   }
   function actionsFor(parent,page){
     const bar=el('div',parent,null,'edit-actions');
@@ -429,7 +439,7 @@
     const source=new Map(frame.contentWindow.PROJECTS.map(p=>[p.id,p]));
     const list=$('projectList'),search=$('searchProjects');
     const render=()=>{
-      const q=search.value.trim().toLowerCase();list.replaceChildren();
+      const q=search.value.trim().toLowerCase();thumbnails?.disconnect();list.replaceChildren();
       for(const p of api.catalog){
         if(filter&&filter!==p.cat)continue;
         const page='project/'+p.id,info=source.get(p.id),name=labelFor(p);
@@ -706,7 +716,7 @@
         },30000);
         frame.addEventListener('acg-ready',ready);
         frame.onload=ready;
-        frame.src='../index.html?studio=1&editor=visual2#home';
+        frame.src='../index.html?studio=1&editor=fast4#home';
       });
       connect();$('entry').hidden=true;$('studio').hidden=false;fitPreview();
     }catch(e){session=null;$('warning').textContent=e.message}

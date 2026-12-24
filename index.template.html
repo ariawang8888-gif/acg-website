@@ -8,19 +8,23 @@
   <title>ACG | Auckland Construction Group</title>
   <meta property="og:title" content="ACG | Auckland Construction Group">
   <meta name="twitter:title" content="ACG | Auckland Construction Group">
+  <link rel="preload" as="image" type="image/avif" href="./images/acg-first-portrait.avif" media="(max-width:520px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" href="./images/acg-first-wide.avif" media="not all and (max-width:520px)" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <style>
 /* INLINE_STYLES */
+.hero-photos{background-image:url("{{FIRST_PREVIEW}}")}
   </style>
-  <link rel="preload" href="./images/home-carousel-refresh-20261120-1.webp" as="image" fetchpriority="high">
-  <script src="./content.js?v=visual2" defer></script>
+
+  <script src="./content.js?v=fast4" defer></script>
 </head>
 <body data-page="home">
   <a class="skip" href="#main-content">Skip to content</a>
   <header id="header">
     <div class="main-header"><div class="wrap bar">
-      <a class="brand" href="#home"><img src="./images/acg-brand-original.png" width="842" height="595" alt="Auckland Construction Group"></a>
+      <a class="brand" href="#home"><img src="{{BRAND}}" width="842" height="595" alt="Auckland Construction Group"></a>
       <nav id="navigation" class="nav" aria-label="Main navigation">
         <a href="#home" aria-current="page">Home</a>
         <div class="nav-entry"><div class="nav-trigger"><a href="#projects">Projects</a><button type="button" aria-label="Projects submenu" aria-expanded="false"></button></div></div>
@@ -36,7 +40,7 @@
   </header>
   <main id="main-content" tabindex="-1">
     <section class="hero">
-      <div class="hero-photos" aria-hidden="true"><img src="./images/home-carousel-refresh-20261120-1.webp" width="1512" height="1040" fetchpriority="high" alt=""></div>
+      <div class="hero-photos" aria-hidden="true"><picture><source media="(max-width:520px)" type="image/avif" srcset="./images/acg-first-portrait.avif"><source media="(max-width:520px)" srcset="./images/acg-first-portrait.webp"><source type="image/avif" srcset="./images/acg-first-wide.avif"><img src="./images/home-carousel-refresh-20261120-1.webp" width="1512" height="1040" fetchpriority="high" alt=""></picture></div>
       <div class="wrap"><div class="eyebrow">Auckland · Design · Build</div><h1>Auckland’s Trusted<span>Building Partner</span></h1><p>Building the kiwi dream project by project.</p><a class="btn light" href="#projects">Our Projects <span aria-hidden="true">→</span></a></div>
     </section>
   </main>
