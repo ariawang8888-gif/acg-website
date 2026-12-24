@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="same-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ztiysecahdoiovrgwnjc.supabase.co; img-src 'self' blob: data: https://ztiysecahdoiovrgwnjc.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>员工工作台 | Auckland Construction Group</title>
+<link rel="stylesheet" href="studio.css">
+<script src="../content.js" defer></script>
+<script src="studio.js" defer></script>
+</head>
+<body>
+<main id="entry">
+  <div class="building">
+    <div><div class="accent"></div><p>Auckland<br>Construction Group</p><small>AUCKLAND  ·  DESIGN  ·  BUILD</small></div>
+  </div>
+  <div class="credentials">
+    <form id="login" method="post">
+      <div class="logo"><img src="../images/acg-brand-original.png" alt="ACG"></div>
+      <h1>员工工作台</h1>
+      <p>登录后可管理 ACG 官网的内容和图片。</p>
+      <label for="email">邮箱账号</label>
+      <input type="email" name="email" id="email" autocomplete="username" placeholder="请输入工作邮箱" required>
+      <label for="password">密码</label>
+      <div class="password"><input type="password" id="password" name="password" autocomplete="current-password" placeholder="请输入密码" required>
+      <button id="eye" aria-label="显示密码" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div id="warning" role="alert"></div>
+      <button type="submit" id="enter" class="primary">登录</button>
+      <a href="../" class="back">返回 ACG 官网</a>
+    </form>
+  </div>
+</main>
+<div id="studio" hidden>
+  <header>
+    <div class="logo"><img src="../images/acg-brand-original.png" alt="ACG"></div>
+    <h1>员工工作台</h1>
+    <span class="space"></span>
+    <span id="sync" role="status"></span>
+    <button id="save">保存草稿</button>
+    <button id="publish" class="primary">发布到官网</button>
+    <button id="more" title="版本和账号" aria-label="版本和账号">•••</button>
+  </header>
+  <div class="desk">
+    <aside>
+      <div class="picker">
+        <div class="row"><label for="route">编辑页面</label>
+          <div class="switch"><button id="zh" aria-pressed="true">中文</button><button id="en" aria-pressed="false">EN</button></div></div>
+        <select id="route"></select>
+        <nav><button id="text" aria-pressed="true">文字</button><button id="image" aria-pressed="false">图片</button><button id="sections" aria-pressed="false">板块</button></nav>
+      </div>
+      <div id="fields"></div>
+    </aside>
+    <section class="preview">
+      <div class="tools">
+        <strong>页面预览</strong><span class="tip">点选预览中的文字或图片进行编辑</span>
+        <span class="space"></span>
+        <div class="switch"><button id="desktop" aria-pressed="true">电脑</button><button id="mobile" aria-pressed="false">手机</button></div>
+        <a href="../" id="online" target="_blank" rel="noopener">查看官网</a>
+      </div>
+      <div class="framebox"><iframe title="官网实时预览" id="frame" tabindex="-1"></iframe></div>
+    </section>
+  </div>
+  <button id="toggle">查看预览</button>
+</div>
+<dialog id="dialog"><form method="dialog">
+<h2 id="heading"></h2><p id="message"></p>
+<div id="actions"></div>
+</form></dialog>
+<div id="notice" role="status" hidden></div>
+</body>
+</html>

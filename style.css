@@ -512,3 +512,20 @@ html:lang(zh) #footer p{line-height:1.85}
 .about-overview .about-columns p:last-child{margin-bottom:0}
 html:lang(zh) body[data-page="home"] .services{padding-bottom:32px}
 @media(max-width:760px){html:lang(zh) body[data-page="home"] .services{padding-bottom:26px}}
+
+/* Staff-managed sections retain the site's type scale and gutters. */
+.cms-section{background:#faf8f4;color:#192833;overflow-wrap:anywhere}
+.cms-section.cms-dark{background:#182936;color:#fff}
+.cms-inner{display:flex;align-items:center;gap:clamp(28px,6vw,90px)}
+.cms-inner>*{min-width:0;flex:1}
+.cms-inner img{width:47%;max-height:640px;object-fit:cover;border-radius:18px}
+.cms-inner img:only-child{width:100%}
+.cms-inner>div:only-child{max-width:860px}
+.cms-inner h2{color:inherit;margin:0 0 16px}
+.cms-inner p{white-space:pre-line;line-height:1.8;margin:0}
+.cms-flip .cms-inner{flex-direction:row-reverse}
+.studio-preview .hero-photos img{animation:none!important}
+.studio-preview [data-edit],.studio-preview [data-media],.studio-preview [data-block]{cursor:pointer}
+.studio-preview :is([data-edit],[data-media],[data-block]):hover{outline:2px dashed #c8955f;outline-offset:3px}
+.studio-preview iframe{pointer-events:none}
+@media(max-width:760px){.cms-section .cms-inner{flex-direction:column;align-items:stretch}.cms-inner img{width:100%}}

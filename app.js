@@ -130,7 +130,7 @@ function scheduleHomeMedia() {
 }
 function projectList(filter) {
  const list = projects.filter(p=>!categories[filter]||p.cat===filter);
- return title(t('Our Projects','工程项目'),t('Explore Auckland Construction Group’s residential and commercial portfolio.','浏览奥克兰建工集团的住宅及商业工程案例。'))+'<section class="section"><div class="wrap"><nav class="filters" aria-label="'+t('Project categories','项目分类')+'">'+Object.entries({all:['All projects','全部项目'],...categories}).map(([key,label])=>'<a class="'+((filter||'all')===key?'active':'')+'" href="#projects/'+key+'">'+t(...label)+'</a>').join('')+'</nav><div class="grid">'+list.map(card).join('')+'</div></div></section>';
+ return title(t('Our Projects','工程项目'),t('Explore Auckland Construction Group’s residential and commercial portfolio.','浏览奥克兰建工集团的住宅及商业工程案例。'))+'<section class="section"><div class="wrap"><nav class="filters" aria-label="'+t('Project categories','项目分类')+'">'+Object.entries({all:['All projects','全部项目'],...categories}).map(([key,label])=>'<a class="'+((filter||'all')===key?'active':'')+'" href="#projects/'+key+'">'+t(...label)+'</a>').join('')+'</nav><div class="grid">'+list.map(p=>card(p)).join('')+'</div></div></section>';
 }
 const projectVideos = {
  r02:'qDMCVQya3do', r01:'e0-177dLcy0', r04:'HDfkuWZSPRI', r07:'QWc3mcoJpJU',
@@ -143,7 +143,7 @@ const projectAddressOverrides = {
  c11:'1 Kimiora Street, Three Kings, Auckland'
 };
 function projectAddress(project) {
- return projectAddressOverrides[project.id] ??
+ return window.ACGContent?.address(project.id) ?? projectAddressOverrides[project.id] ??
   project.en.match(/^Location:\s*([^\n]+)/m)?.[1].trim() ?? '';
 }
 function projectDisplayAddress(project) {
@@ -258,7 +258,7 @@ function otherProjects(project) {
  return `<section class="section other-projects" aria-labelledby="other-projects-heading">
   <div class="wrap">
    <h2 id="other-projects-heading">${heading}</h2>
-   <div class="grid other-projects-grid">${following.map(card).join('')}</div>
+   <div class="grid other-projects-grid">${following.map(p=>card(p)).join('')}</div>
   </div>
  </section>`;
 }
@@ -669,6 +669,7 @@ function searchResults(query) {
  for (const project of projects) {
   entries.push([project.name,project.name,'#project/'+project.id,[project.en,project.zh,...categories[project.cat]].join(' ')]);
  }
+ window.ACGContent?.search(entries);
  return entries.map(entry => {
   const title = entry.slice(0,2).join(' ').toLowerCase();
   const text = (title+' '+entry[3]).toLowerCase();
@@ -728,11 +729,12 @@ function render() {
  else if(page==='about') main.innerHTML=about();
  else if(page==='contact') main.innerHTML=contact()+officeMap();
  else main.innerHTML=home();
+ renderFooter(page);
+ window.ACGContent?.apply();
  scheduleHomeMedia();
  bindGallery();
  bindProjectMedia();
  observeScrollReveals();
- renderFooter(page);
  const form=document.querySelector('#enquiry');
  if(form) form.onsubmit=async event=>{
   event.preventDefault();
