@@ -69,6 +69,13 @@ async function check(browser,[width,height]){
   const over=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
   assert(over<=2,name+' horizontal overflow '+over);
  };
+ const checkCopy=async (root,selector,label)=>{
+  const rows=await root.locator(selector).evaluateAll(nodes=>nodes.map(p=>{
+   const style=getComputedStyle(p);
+   return [style.textAlign,style.textAlignLast,p.scrollWidth-p.clientWidth];
+  }));
+  assert(rows.length&&rows.every(([align,last,over])=>align==='justify'&&last==='left'&&over<=2),label+' paragraph alignment at '+width+' '+JSON.stringify(rows));
+ };
  try{
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   const brand=page.locator('.brand img'),first=page.locator('.hero-photos picture img');
@@ -89,6 +96,15 @@ async function check(browser,[width,height]){
   const panel=nav.locator('#submenu-language');
   const showNav=async()=>{if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}};
   const spacing=async zh=>{
+    await checkCopy(page,'.service-grid p,.founders-heading p,.founder-bio p,#footer section>p','home');
+    const edges=await page.locator('.service-grid .service p').first().evaluate(p=>{
+      const range=document.createRange();
+      range.selectNodeContents(p);
+      const r=p.getBoundingClientRect(),lines=[...range.getClientRects()].filter(l=>l.width>1);
+      return {full:lines.slice(0,-1).filter(l=>Math.abs(l.right-r.right)<=3).length,lastInset:lines.at(-1).left-r.left};
+    });
+    assert(edges.full>0&&Math.abs(edges.lastInset)<=2,'line edges '+JSON.stringify(edges));
+    console.log('PASS justified copy',width,zh?'zh':'en',JSON.stringify(edges));
     const [top,bottom]=await page.locator('.services').evaluate(el=>{
       const style=getComputedStyle(el);
       return [parseFloat(style.paddingTop),parseFloat(style.paddingBottom)];
@@ -131,6 +147,7 @@ async function check(browser,[width,height]){
   await page.click('.header-search');await page.fill('#site-search input','Taharoto');
   await page.click('#site-search a[href="#project/r06"]');
   await page.waitForSelector('.project-overview-address');await fits('project');
+  await checkCopy(page,'.project-copy p:not(.project-overview-address),.project-detail-text p','project');
   await page.click('button[data-step="1"]');
   await page.waitForSelector('[data-photo]:nth-of-type(2)[aria-pressed=true]');
   for(const name of ['projects/residential','projects/commercial','about','contact']){
@@ -138,6 +155,8 @@ async function check(browser,[width,height]){
    await page.goto(origin+'/#'+name);
    await page.waitForSelector(name.startsWith('projects')?'.grid .card':name==='about'?'.founder-profile':'#enquiry');
    await fits(name);
+   if(name==='about')await checkCopy(page,'.about-columns p,.about-capability-grid p,.founder-bio p',name);
+   if(name==='contact')await checkCopy(page,'.contact-grid>div>p',name);
   }
   console.log('PASS public',engine,width,'brand, first picture, language, menu, search, projects, gallery, about, contact');
   stage='studio login';
@@ -173,6 +192,7 @@ async function check(browser,[width,height]){
     await frameClick('.lang');
     await frameClick('#submenu-language [data-language='+lang+']');
     await frame.locator('[data-edit="hero.title0.'+lang+'"]').waitFor({state:'attached'});
+    await checkCopy(frame,'.service-grid .service p,.founder-bio p,#footer section>p','visual editor '+lang);
   }
   stage='inline edit';await frame.locator(key).fill('草稿编辑');await page.click('#formMode');
   const inp=page.locator('#fields [data-key="hero.title0.zh"] input');
