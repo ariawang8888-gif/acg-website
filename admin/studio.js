@@ -741,7 +741,7 @@
         },30000);
         frame.addEventListener('acg-ready',ready);
         frame.onload=ready;
-        frame.src='../index.html?studio=1&editor=fast4#home';
+        frame.src='../index.html?studio=1&editor=fast6#home';
       });
       connect();$('entry').hidden=true;$('studio').hidden=false;fitPreview();
     }catch(e){session=null;$('warning').textContent=e.message}

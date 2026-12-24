@@ -77,8 +77,12 @@ async function check(browser,[width,height]){
   assert(await page.locator('.hero-photos').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/webp')));
   await first.evaluate(img=>img.decode());
   assert(await first.evaluate(img=>getComputedStyle(img).opacity==='1'&&img.naturalWidth>0));
-  assert.equal((hits.has('/images/acg-first-portrait.webp')||hits.has('/images/acg-first-portrait.avif')),width<=520);
-  assert.equal((hits.has('/images/home-carousel-refresh-20261120-1.webp')||hits.has('/images/acg-first-wide.avif')),width>520);
+  const inline=await first.evaluate(img=>img.currentSrc.startsWith('data:image/avif;'));
+  if (inline) assert.equal(await first.evaluate(img=>img.naturalWidth),1512);
+  assert.equal(hits.has('/images/acg-first-portrait.webp'),!inline&&width<=520);
+  assert.equal(hits.has('/images/home-carousel-refresh-20261120-1.webp'),!inline&&width>520);
+  assert(!hits.has('/images/acg-first-wide.avif')&&!hits.has('/images/acg-first-portrait.avif'));
+  assert(!hits.has('/content.js'));
   await fits('home');
   if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}
   await page.click('.lang');await page.waitForSelector('html[lang=zh-Hans]');
@@ -96,6 +100,10 @@ async function check(browser,[width,height]){
   console.log('PASS public',engine,width,'brand, first picture, language, menu, search, projects, gallery, about, contact');
   stage='studio login';
   await page.goto(origin+'/admin/');await page.waitForSelector('#login');await fits('login');
+  const building=page.locator('.building picture img');
+  await building.evaluate(img=>img.decode());
+  assert.equal(await building.evaluate(img=>img.currentSrc.startsWith('data:image/avif;')),inline);
+  assert(!hits.has('/admin/studio.css')&&!hits.has('/admin/studio.js'));
   await page.fill('#email','studio@example.test');await page.fill('#password','sample');await page.click('#enter');
   await page.waitForSelector('#overview');await fits('overview');
   assert.equal(await page.locator('#projectList article').count(),36);
