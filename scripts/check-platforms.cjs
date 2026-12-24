@@ -8,6 +8,21 @@ async function check(browser,[width,height]){
  const jsErrors=[],missing=[],hits=new Set();
  const site={content:{}},studio={revision:0,draft:{},previous:null},media=new Map();
  let uploads=0,published=0;
+ // WebKit does not expose Blob request bodies through Playwright route.postDataBuffer.
+ // Capture only the synthetic image upload bytes before fetch, for the same WebP validation.
+ const payloads=new Map();
+ if(engine==='webkit'){
+  await context.exposeFunction('recordTestUpload',(path,bytes)=>payloads.set(path,Buffer.from(bytes))&&true);
+  await context.addInitScript(()=>{
+   const transport=window.fetch.bind(window);
+   window.fetch=async(input,options)=>{
+    if(options?.method==='POST'&&options.body instanceof Blob && new URL(input).pathname.startsWith('/storage/v1/object/')){
+     await window.recordTestUpload(new URL(input).pathname,Array.from(new Uint8Array(await options.body.arrayBuffer())));
+    }
+    return transport(input,options);
+   };
+  });
+ }
  const valid=()=>{assert.equal(published,0);assert.deepEqual(site.content,{})};
  context.on('page',p=>{p.on('pageerror',e=>jsErrors.push(e.message));p.setDefaultTimeout(8500)});
  await context.route('**/*',async route=>{
@@ -24,6 +39,7 @@ async function check(browser,[width,height]){
   if(!url.hostname.endsWith('.supabase.co'))return route.fulfill({contentType:'text/html',body:''});
   if(p.includes('/acg_live'))return reply([site]);
   if(p.includes('/token'))return req.postDataJSON().password==='sample'?reply({access_token:'dummy',refresh_token:'dummy',expires_in:3600}):reply({},400);
+  if(p.includes('/object/public/acg-public/'))return published?route.fulfill({body:media.get(p.split('/').pop()),contentType:'image/webp'}):reply({},404);
   if(req.headers().authorization!=='Bearer dummy')return reply({},401);
   if(p.includes('/acg_studio'))return reply([studio]);
   if(p.includes('/acg_save')){
@@ -35,7 +51,12 @@ async function check(browser,[width,height]){
   }
   if(p.includes('/object/')){
    const key=p.split('/').pop();
-   if(req.method()==='POST'){if(req.postDataBuffer().subarray(8,12).toString()!=='WEBP')return reply({},400);media.set(key,req.postDataBuffer());uploads++;return reply({})}
+   if(req.method()==='POST'){
+    const body=payloads.get(p)||req.postDataBuffer();
+    if(!body||body.subarray(8,12).toString()!=='WEBP'||body.length<1000)return reply({},400);
+    if(p.includes('/acg-public/')&&!body.equals(media.get(key)))return reply({},400);
+    media.set(key,body);uploads++;return reply({});
+   }
    if(req.method()==='GET')return route.fulfill({body:media.get(key),contentType:'image/webp'});
    return reply({});
   }
@@ -87,6 +108,8 @@ async function check(browser,[width,height]){
   await page.click('#image');await page.locator('[data-key=hero0] input').setInputFiles('images/director-nick.jpg');
   await page.waitForSelector('[data-key=hero0] img[src^="blob:"]');
   assert.equal(await frame.locator('.hero-photos picture source').count(),0);
+  await page.locator('[data-key=hero0] img').evaluate(img=>img.decode());
+  assert.equal(await frame.locator('.hero-photos img').first().evaluate(async img=>{await img.decode();return img.naturalWidth}),640);
   stage='blocks';await page.click('#sections');await page.click('#add');
   await page.fill('#fields input:not([type=file])','测试板块');
   await page.click('#toggle');await frame.locator('.cms-section h2').waitFor();
