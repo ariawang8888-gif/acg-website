@@ -478,6 +478,10 @@ function setLanguage(next, focusSelector) {
  window.scrollTo(0, scrollPosition);
  document.querySelector(focusSelector).focus({preventScroll:true});
 }
+function languageOptions() {
+ return `<button type="button" lang="en" data-language="en" aria-pressed="${language === 'en'}">English</button>
+     <button type="button" lang="zh-Hans" data-language="zh" aria-pressed="${language === 'zh'}">简体中文</button>`;
+}
 function renderFooter(page) {
  const footer = document.querySelector('#footer');
  const links = Object.entries(pages).map(([key, label]) =>
@@ -503,8 +507,7 @@ function renderFooter(page) {
    <div class="footer-contact-column">
     <div class="footer-languages" role="group" aria-labelledby="footer-language">
      <h2 id="footer-language">${t('Languages','语言')}</h2>
-     <button type="button" lang="en" data-language="en" aria-pressed="${language === 'en'}">English</button>
-     <button type="button" lang="zh-Hans" data-language="zh" aria-pressed="${language === 'zh'}">简体中文</button>
+     ${languageOptions()}
     </div>
    <section aria-labelledby="footer-contact">
     <h2 id="footer-contact">${t('Contact Us','联系我们')}</h2>
@@ -559,16 +562,22 @@ function navigation(page) {
   </div>`;
  }).join('');
 }
+function setDisclosure(entry, open) {
+ entry.querySelector('button').setAttribute('aria-expanded', String(open));
+ entry.querySelector('.nav-panel').hidden = !open;
+}
+document.addEventListener('pointerdown', event => {
+ const active = document.querySelector('.lang[aria-expanded="true"]')?.closest('.language-entry');
+ if (active && !active.contains(event.target)) setDisclosure(active, false);
+});
 function bindNavigation() {
  const nav = document.querySelector('.nav');
  const menu = document.querySelector('.menu');
  const entries = [...nav.querySelectorAll('.nav-entry')];
  const setOpen = (entry, open) => {
-  entry.querySelector('button').setAttribute('aria-expanded', String(open));
-  const panel = entry.querySelector('.nav-panel');
-  panel.hidden = !open;
+  setDisclosure(entry, open);
   if (open && !menu.getClientRects().length) {
-   panel.querySelectorAll('img[data-src]').forEach(image => {
+   entry.querySelectorAll('img[data-src]').forEach(image => {
     image.src = image.dataset.src;
     image.removeAttribute('data-src');
    });
@@ -578,17 +587,27 @@ function bindNavigation() {
  entries.forEach(entry => {
   const trigger = entry.querySelector('button');
   const panel = entry.querySelector('.nav-panel');
-  entry.onpointerenter = event => {
+  const isLanguage = entry.classList.contains('language-entry');
+  if (!isLanguage) entry.onpointerenter = event => {
    if (event.pointerType === 'mouse' && !menu.getClientRects().length) openOnly(entry);
   };
-  entry.onpointerleave = event => {
+  if (!isLanguage) entry.onpointerleave = event => {
    if (event.pointerType === 'mouse' && !menu.getClientRects().length && !panel.contains(document.activeElement)) setOpen(entry,false);
   };
   entry.onfocusout = event => {
-   if (!entry.contains(event.relatedTarget) && !entry.matches(':hover')) setOpen(entry,false);
+   if (!entry.contains(event.relatedTarget) && (isLanguage ? event.relatedTarget : !entry.matches(':hover'))) setOpen(entry,false);
   };
   trigger.onclick = () => openOnly(panel.hidden ? entry : null);
   entry.onkeydown = event => {
+   if (isLanguage && ['ArrowDown','ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    openOnly(entry);
+    const options = [...panel.querySelectorAll('[data-language]')];
+    const index = options.indexOf(event.target);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const start = step === 1 ? 0 : options.length - 1;
+    options[index < 0 ? start : (index + step + options.length) % options.length].focus();
+   }
    if (event.key === 'Escape' && !panel.hidden) {
     setOpen(entry,false);
     trigger.focus();
@@ -600,10 +619,16 @@ function bindNavigation() {
   openOnly(null);
  };
  nav.onclick = event => {
-  if (!event.target.closest('a')) return;
+  const option = event.target.closest('[data-language]');
+  if (!option && !event.target.closest('a')) return;
+  const focus = nav.classList.contains('open') ? '.menu' : '.lang';
   openOnly(null);
   nav.classList.remove('open');
   menu.setAttribute('aria-expanded','false');
+  if (option) {
+   if (option.dataset.language === language) document.querySelector(focus).focus({preventScroll:true});
+   else setLanguage(option.dataset.language, focus);
+  }
  };
 }
 let revealObserver;
@@ -722,7 +747,12 @@ function render() {
  document.querySelector('#header').innerHTML=`
   <div class="main-header"><div class="wrap bar">
    <a class="brand" href="#home"><img src="${esc(initialLogo)}" alt="Auckland Construction Group" width="842" height="595"></a>
-   <nav id="navigation" class="nav" aria-label="${t('Main navigation','主导航')}">${navigation(page)}<button class="lang" type="button" lang="${t('zh-Hans','en')}">${t('简体中文','English')}</button></nav>
+   <nav id="navigation" class="nav" aria-label="${t('Main navigation','主导航')}">${navigation(page)}
+    <div class="nav-entry language-entry">
+     <div class="nav-trigger"><button class="lang" id="lang-toggle" type="button" aria-expanded="false" aria-controls="submenu-language">${t('Language','语言')}</button></div>
+     <div class="nav-panel" id="submenu-language" role="group" aria-labelledby="lang-toggle" hidden>${languageOptions()}</div>
+    </div>
+   </nav>
    <div class="header-actions">
     <button class="header-search" type="button" aria-haspopup="dialog" aria-controls="site-search" aria-label="${t('Search website','站内搜索')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
     <a class="header-contact" href="#contact"${page==='contact'?' aria-current="page"':''}>${t('Contact Us','联系我们')}</a>
@@ -734,7 +764,6 @@ function render() {
    <form role="search"><input type="search" aria-label="${t('Search keywords','搜索关键词')}" placeholder="${t('Search projects, services and more','搜索项目、业务等')}" autofocus></form>
    <p role="status"></p><ul></ul>
   </dialog>`;
- document.querySelector('.lang').onclick=()=>setLanguage(t('zh','en'),document.querySelector('.nav').classList.contains('open') ? '.menu' : '.lang');
  bindNavigation();
  bindSearch();
  if(route==='project') main.innerHTML=detail(arg);
