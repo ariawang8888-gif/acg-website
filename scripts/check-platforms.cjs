@@ -35,7 +35,7 @@ async function check(browser,[width,height]){
   }
   if(p.includes('/object/')){
    const key=p.split('/').pop();
-   if(req.method()==='POST'){media.set(key,req.postDataBuffer());uploads++;return reply({})}
+   if(req.method()==='POST'){if(req.postDataBuffer().subarray(8,12).toString()!=='WEBP')return reply({},400);media.set(key,req.postDataBuffer());uploads++;return reply({})}
    if(req.method()==='GET')return route.fulfill({body:media.get(key),contentType:'image/webp'});
    return reply({});
   }
@@ -102,7 +102,7 @@ async function check(browser,[width,height]){
   assert.deepEqual(missing,[]);assert.deepEqual(jsErrors,[]);
   console.log('PASS studio',engine,width,'form, visual, uploads, section, preview, private drafts, explicit publication (mocks)');
  }catch(e){
-  console.error('FAIL',engine,width,stage,e.message.slice(0,400),jsErrors.slice(0,2),missing.slice(0,2));
+  console.error('FAIL',engine,width,await page.locator('#notice').textContent({timeout:300}).catch(()=>null),stage,e.message.slice(0,400),jsErrors.slice(0,2),missing.slice(0,2));
   process.exitCode=1;
  }finally{await context.close()}
 }

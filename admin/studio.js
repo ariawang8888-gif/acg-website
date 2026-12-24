@@ -509,17 +509,42 @@
     control.onfocus=()=>{groupId='';canvas.focusItem(k)};
     return parts;
   }
+  function encodeFallback(canvas){
+    return new Promise((resolve,reject)=>{
+      const image=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+      const worker=new Worker('./webp/encoder.js',{type:'module'});
+      const timeout=setTimeout(()=>finish(null),45000);
+      function finish(blob){
+        worker.terminate();clearTimeout(timeout);
+        if(blob?.type==='image/webp'&&blob.size)resolve(blob);
+        else reject(Error('无法将图片转换为 WebP，请刷新后重试或选择其他图片。'));
+      }
+      worker.onerror=()=>finish(null);
+      worker.onmessage=({data})=>finish(data);
+      worker.postMessage(image,[image.data.buffer]);
+    });
+  }
   async function webp(file){
     if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>20*1024*1024)
       throw Error('请选择 20 MB 以内的 JPG、PNG 或 WebP 图片。');
-    let img;
-    try{img=await createImageBitmap(file)}catch{throw Error('无法读取这张图片，请换一张。')}
-    const canvas=document.createElement('canvas'),scale=Math.min(1,2400/Math.max(img.width,img.height));
-    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
-    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.88));
-    if(blob?.type!=='image/webp'||blob.size>5242880)throw Error('图片转换失败，请用新版 Chrome 或 Edge 上传小一些的图片。');
-    return blob;
+    let img,url;
+    const canvas=document.createElement('canvas');
+    try{
+      if(typeof createImageBitmap==='function')img=await createImageBitmap(file);
+      else{
+        img=new Image();url=URL.createObjectURL(file);img.src=url;await img.decode();
+      }
+      const scale=Math.min(1,2400/Math.max(img.width,img.height));
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    }catch{throw Error('无法读取这张图片，请换一张。')}
+    finally{img?.close?.();if(url)URL.revokeObjectURL(url)}
+    try{
+      let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.88));
+      if(blob?.type!=='image/webp'||!blob.size)blob=await encodeFallback(canvas);
+      if(blob.size>5242880)throw Error('转换后的图片超过 5 MB，请选择小一些的图片。');
+      return blob;
+    }finally{canvas.width=canvas.height=0}
   }
   function upload(parent,k,label,file,original,set){
     const {root,row,lbl}=box(parent,k,label);
