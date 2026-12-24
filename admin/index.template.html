@@ -6,20 +6,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="same-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ztiysecahdoiovrgwnjc.supabase.co; img-src 'self' blob: data: https://ztiysecahdoiovrgwnjc.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' {{SCRIPT_HASH}}; style-src 'self' {{STYLE_HASH}}; connect-src 'self' https://ztiysecahdoiovrgwnjc.supabase.co; img-src 'self' blob: data: https://ztiysecahdoiovrgwnjc.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>网站工作台 | Auckland Construction Group</title>
-<link rel="preload" as="image" href="../images/acg-first-small.webp" media="(max-width:800px)" fetchpriority="high">
-  <link rel="preload" as="image" type="image/avif" href="../images/acg-first-wide.avif" media="not all and (max-width:800px)" fetchpriority="high">
-<link rel="stylesheet" href="studio.css?v=fast4">
-<script src="../content.js?v=fast4" defer></script>
-<script src="visual.js?v=studio3" defer></script>
-<script src="studio.js?v=fast5" defer></script>
+<style>{{STUDIO_STYLE}}</style>
 </head>
 <body>
 <main id="entry">
   <div class="building">
     <img src="{{FIRST_PREVIEW}}" alt="">
-    <picture><source media="(max-width:800px)" srcset="../images/acg-first-small.webp"><source type="image/avif" srcset="../images/acg-first-wide.avif"><img src="../images/home-carousel-refresh-20261120-1.webp" alt="" fetchpriority="high"></picture>
+    <picture><source type="image/avif" srcset="{{FIRST_AVIF}}"><source media="(max-width:800px)" srcset="../images/acg-first-small.webp"><img src="../images/home-carousel-refresh-20261120-1.webp" alt="" fetchpriority="high"></picture>
     <div><div class="accent"></div><p>Auckland<br>Construction Group</p><small>AUCKLAND  ·  DESIGN  ·  BUILD</small></div>
   </div>
   <div class="credentials">
@@ -115,5 +110,6 @@
 <div id="changes" hidden></div><div id="actions"></div>
 </form></dialog>
 <div id="notice" role="status" hidden></div>
+<script>{{STUDIO_SCRIPTS}}</script>
 </body>
 </html>

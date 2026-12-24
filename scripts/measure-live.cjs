@@ -7,7 +7,7 @@ async function visit(browser,kind,width){
   const ctx=await browser.newContext({viewport:{width,height:phone?844:900},isMobile:phone,deviceScaleFactor:phone?2:1,hasTouch:phone});
   try{
     const p=await ctx.newPage();
-    const url='https://www.nzacg.co.nz/'+(kind==='login'?'admin/':'');
+    const url='https://www.nzacg.co.nz/'+(kind==='login'?'admin/':'')+'?v=ec4905a';
     const response=await p.goto(url,{waitUntil:'commit',timeout:45000});
     assert(response.ok(),String(response.status()));
     const selector=kind==='home'?'.hero-photos picture img':'.building picture img';
@@ -49,7 +49,8 @@ async function visit(browser,kind,width){
     });
     console.log('LIVE',kind,width,JSON.stringify({times,loaded,timing}));
     assert.equal(times.logo.source,'inline');
-    assert(times.first.source.includes(phone?(kind==='home'?'first-portrait':'first-small'):'first-wide'));
+    assert.equal(times.first.source,'inline');
+    assert.equal(times.first.width,1512);
   }finally{await ctx.close()}
 }
 (async()=>{
