@@ -233,21 +233,22 @@
 .about-awards .why-acg-marks{margin-top:20px}
 .about-awards .why-acg-marks ul{background:transparent;padding:0;border-radius:0}
 
-.service-grid{column-gap:clamp(16px,2vw,28px);row-gap:24px;align-items:stretch}
-.service-grid .service{display:grid;row-gap:8px;align-items:start;align-content:start;padding-left:clamp(12px,1.5vw,22px)}
-.service-grid .service svg{justify-self:center;width:27px;height:27px}
-.service-grid .service h3{align-self:center;margin:0;overflow-wrap:anywhere}
-.service-grid .service p{margin:4px 0 0;line-height:1.55}
+.service-grid{column-gap:clamp(12px,3vw - 15px,28px);row-gap:24px;align-items:stretch}
+.service-grid .service{display:grid;row-gap:12px;align-items:start;align-content:start;padding-left:clamp(12px,2vw - 6px,22px)}
+.service-heading{display:flex;align-items:center;justify-content:center;align-self:center;gap:.6em}
+.service-heading svg{flex:none;width:1.6em;height:1.6em}
+.service-heading h3{margin:0;overflow-wrap:anywhere}
+.service-grid .service p{margin:0;line-height:1.55}
 .service-title-line{display:block}
 @media(min-width:901px){
- /* The middle column can grow to fit the longer of its two title lines. */
- .service-grid{grid-template-columns:minmax(0,1.02fr) repeat(3,1fr)}
+ /* Reserve room for the introduction before sizing the three services. */
+ .service-grid{grid-template-columns:25.5% repeat(3,1fr);--section-heading-size:clamp(27px,3vw,43px)}
+ .service-heading{font-size:clamp(.90625rem,1.3vw,1rem)}
  .service-title-line{white-space:nowrap}
- .service-grid .service{grid-template-rows:27px minmax(2.6rem,auto) auto}
- .service-grid .service p{margin-top:8px}
- /* Share the icon, heading and body rows across the three services. */
+ .service-grid .service{grid-template-rows:minmax(2.6rem,auto) auto;row-gap:16px}
+ /* Center each icon and title on the same axis above a shared copy row. */
  @supports (grid-template-rows:subgrid){
-  .service-grid{grid-template-rows:27px max-content 1fr;row-gap:8px}
+  .service-grid{grid-template-rows:max-content 1fr;row-gap:16px}
   .service-grid>.intro,.service-grid>.service{grid-row:1/-1}
   .service-grid .service{grid-template-rows:subgrid}
  }
@@ -404,9 +405,6 @@ body[data-page="about"] .founders{background:var(--editorial-ink)}
  .footer-contact-column{gap:24px}
 }
 
-@media(min-width:901px) and (max-width:1200px){
- .services .intro h2{font-size:clamp(27px,2.8vw,34px)}
-}
 @media(max-width:980px){
  .form-grid input,.form-grid textarea{font-size:16px}
  .menu,.search-toggle,.nav-trigger button,.footer-languages button{min-height:44px}
@@ -514,7 +512,7 @@ html:lang(zh) .hero h1{line-height:1.2;margin-block:16px}
 /* Shared sizes for headings at the same level throughout each page. */
 #main-content{--section-heading-size:clamp(29px,3vw,43px)}
 #main-content h2:not(.contact-heading){font-size:var(--section-heading-size);line-height:1.15}
-#main-content .service h3{font-size:1rem;line-height:1.3;text-align:center}
+#main-content .service h3{font-size:inherit;line-height:1.3}
 
 /* Focus the Anzac Street cover zoom on the buildings in the lower image. */
 .card .photo img[src$="/r08-residential-4.webp"],

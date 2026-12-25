@@ -58,7 +58,18 @@ const card = (p,deferPhoto=false) => `
  </a>`;
 const title = (heading,copy='') => '<section class="title"><div class="wrap"><h1>'+heading+'</h1>'+(copy?'<p>'+copy+'</p>':'')+'</div></section>';
 function servicesMarkup() {
- return services.map(([en,zh,copy,translated,subtitle,path],index) => '<article class="service" id="service-'+index+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><h3>'+(index === 1 && language === 'en' ? '<span class="service-title-line">Subdivision & </span><span class="service-title-line">Construction Management</span>' : t(en,zh)+(subtitle ? ' '+t('& '+subtitle[0],'与'+subtitle[1]) : ''))+'</h3><p>'+t(copy,translated)+'</p></article>').join('');
+ return services.map(([en,zh,copy,translated,subtitle,path],index) => {
+  const heading = index === 1 && language === 'en'
+   ? '<span class="service-title-line">Subdivision & </span><span class="service-title-line">Construction Management</span>'
+   : t(en,zh)+(subtitle ? ' '+t('& '+subtitle[0],'与'+subtitle[1]) : '');
+  return `<article class="service" id="service-${index}">
+   <div class="service-heading">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
+    <h3>${heading}</h3>
+   </div>
+   <p>${t(copy,translated)}</p>
+  </article>`;
+ }).join('');
 }
 function industryMarks() {
  const marks = [
