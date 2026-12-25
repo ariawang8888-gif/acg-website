@@ -145,15 +145,16 @@ async function check(browser,[width,height]){
     const intro=await root.locator('.service-grid .intro h2').evaluate(h=>{
       const s=getComputedStyle(h),r=h.getBoundingClientRect(),n=h.closest('.intro'),p=n.querySelector('p').getBoundingClientRect();
       return {lines:Math.round(r.height/parseFloat(s.lineHeight)),width:r.width,overflow:h.scrollWidth-h.clientWidth,
-        bottom:n.getBoundingClientRect().bottom,copyRight:p.right,titleRight:r.right,copyLeft:p.left};
+        bottom:n.getBoundingClientRect().bottom,titleLeft:r.left,titleBottom:r.bottom,
+        copyTop:p.top,copyLeft:p.left,border:getComputedStyle(n).borderBottomWidth};
     });
-    assert(intro.overflow<=1&&intro.lines<=2&&(!columns[0].wide||intro.lines===2),'service introduction '+JSON.stringify(intro));
+    assert(intro.overflow<=1&&intro.lines<=2,'service introduction '+JSON.stringify(intro));
     if(columns[0].wide){
-      assert(intro.copyLeft>=intro.titleRight+28,'introduction columns '+JSON.stringify(intro));
+      assert(Math.abs(intro.copyLeft-intro.titleLeft)<=1&&intro.copyTop-intro.titleBottom>=14&&intro.border==='0px','connected introduction '+JSON.stringify(intro));
       const first=await root.locator('.service-grid .service').first().evaluate(n=>n.getBoundingClientRect());
       assert(first.top-intro.bottom>=24,'space below introduction');
       const sizes=columns.map(c=>c.right-c.x);
-      assert(Math.max(...sizes)-Math.min(...sizes)<30&&Math.min(...sizes)>210,'readable service widths '+JSON.stringify(sizes));
+      assert(Math.max(...sizes)-Math.min(...sizes)<=1&&Math.min(...sizes)>210,'equal readable service widths '+JSON.stringify(sizes));
     }
     console.log('PASS service layout',width,columns[0].zh?'zh':'en',intro,columns.map(c=>[c.size,c.offset,c.iconOffset,c.iconGap]));
     console.log('PASS services',width,columns[1].zh?'zh':'en',columns.map(c=>c.lines),columns.map(c=>c.copy));
