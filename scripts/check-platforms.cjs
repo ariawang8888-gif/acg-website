@@ -127,7 +127,7 @@ async function check(browser,[width,height]){
     const icon=n.querySelector('svg')?.getBoundingClientRect(),style=getComputedStyle(h);
     return {top:heading.top-r.top,copy:body.top-r.top,x:body.left,right:body.right,aligned:style.textAlign,
       mid:(heading.top+heading.bottom)/2,lines:Math.round(heading.height/parseFloat(style.lineHeight)),
-      offset:icon&&Math.abs((icon.left+heading.right-body.left-body.right)/2),
+      offset:icon&&Math.abs(matchMedia('(min-width:901px)').matches?(icon.left+heading.right-body.left-body.right)/2:icon.left-body.left),
       iconOffset:icon&&Math.abs((icon.top+icon.bottom-heading.top-heading.bottom)/2),
       iconGap:icon&&heading.left-icon.right,size:parseFloat(style.fontSize),
       zh:h.matches(':lang(zh)'),wide:matchMedia('(min-width:901px)').matches,
@@ -136,7 +136,7 @@ async function check(browser,[width,height]){
   const same=key=>Math.max(...columns.map(c=>c[key]))-Math.min(...columns.map(c=>c[key]))<=1;
   assert(columns.length===3&&columns.every(c=>c.aligned==='left'&&c.overflow<=2&&c.headingGap>=7),'headings '+JSON.stringify(columns));
   if(home){
-    assert(same('size')&&columns.every(c=>c.size>=14&&c.offset<=1&&c.iconOffset<=1&&c.iconGap>=6),'icon on left and group centered '+JSON.stringify(columns));
+    assert(same('size')&&columns.every(c=>c.size>=14&&c.offset<=1&&c.iconOffset<=1&&c.iconGap>=6),'inline icon and title alignment '+JSON.stringify(columns));
     assert(columns.every(c=>c.lines>=1&&c.lines<=2)&&(columns[1].zh||columns[1].lines===2),'service lines '+JSON.stringify(columns));
     const intro=await root.locator('.service-grid .intro h2').evaluate(h=>{
       const s=getComputedStyle(h),r=h.getBoundingClientRect();
