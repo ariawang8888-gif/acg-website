@@ -123,6 +123,9 @@ async function check(browser,[width,height]){
         return {gaps:lines.slice(0,-1).map(l=>Math.round((r.right-l.right)*100)/100),lastInset:lines.at(-1).left-r.left};
       };
       const actual=measure(p);
+      // For English check each actual line directly. Automatic hyphenation
+      // can change the number of lines without changing their alignment.
+      if(!p.matches(':lang(zh)'))return actual;
       // A native, independent reference catches ragged lines even where a shaping
       // engine lays Han text on a fixed character grid instead of stretching it.
       const control=document.createElement('div'),s=getComputedStyle(p);
@@ -135,8 +138,12 @@ async function check(browser,[width,height]){
       return {...actual,expected:expected.gaps,em:parseFloat(s.fontSize)};
     });
     assert(edges.gaps.length&&Math.abs(edges.lastInset)<=2,'line edges '+JSON.stringify(edges));
-    assert.equal(edges.gaps.length,edges.expected.length,'line count at '+width);
-    assert(edges.gaps.every((gap,i)=>Math.abs(gap-edges.expected[i])<=1&&gap>=-2&&gap<=(zh?2*edges.em+.5:3)),'line alignment '+JSON.stringify(edges));
+    if(zh){
+      assert.equal(edges.gaps.length,edges.expected.length,'line count at '+width+' '+JSON.stringify(edges));
+      assert(edges.gaps.every((gap,i)=>Math.abs(gap-edges.expected[i])<=1&&gap>=-2&&gap<=2*edges.em+.5),'Han line alignment '+JSON.stringify(edges));
+    }else{
+      assert(edges.gaps.every(gap=>Math.abs(gap)<=3),'English line alignment '+JSON.stringify(edges));
+    }
     console.log('PASS justified copy',width,zh?'zh':'en',JSON.stringify(edges));
     const [top,bottom]=await page.locator('.services').evaluate(el=>{
       const style=getComputedStyle(el);
