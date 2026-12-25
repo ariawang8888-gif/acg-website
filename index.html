@@ -529,9 +529,21 @@ body[data-page="home"] #footer{border-top:1px solid #ffffff24}
 .featured .card .card-address{color:var(--stone)}
 @media(max-width:700px){.card .card-address{font-size:12px;line-height:1.5}}
 
+/* Align running copy in both the public site and the studio preview. */
+#main-content p:not(.founder-name p, .project-overview-address, .project-address p, .office-map p, [role="status"]),
+#footer section>p{
+ text-align:justify;
+ text-align-last:left;
+ line-break:auto;
+ overflow-wrap:anywhere;
+ -webkit-hyphens:auto;
+ hyphens:auto;
+ hyphenate-limit-chars:8 3 3;
+}
+
 /* Give Chinese body paragraphs a little more breathing room across all pages. */
 html:lang(zh) #main-content p,
-html:lang(zh) #footer p{line-height:1.85}
+html:lang(zh) #footer p{line-height:1.85;text-justify:inter-character}
 
 /* Keep company copy balanced under a shared heading. */
 .about-overview-heading{margin-bottom:clamp(24px,3vw,36px)}
