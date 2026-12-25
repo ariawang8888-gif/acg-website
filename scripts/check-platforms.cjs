@@ -139,10 +139,18 @@ async function check(browser,[width,height]){
     assert(same('size')&&columns.every(c=>c.size>=14&&c.offset<=1&&c.iconOffset<=1&&c.iconGap>=6),'inline icon and title alignment '+JSON.stringify(columns));
     assert(columns.every(c=>c.lines>=1&&c.lines<=2)&&(columns[1].zh||columns[1].lines===2),'service lines '+JSON.stringify(columns));
     const intro=await root.locator('.service-grid .intro h2').evaluate(h=>{
-      const s=getComputedStyle(h),r=h.getBoundingClientRect();
-      return {lines:Math.round(r.height/parseFloat(s.lineHeight)),width:r.width,overflow:h.scrollWidth-h.clientWidth};
+      const s=getComputedStyle(h),r=h.getBoundingClientRect(),n=h.closest('.intro'),p=n.querySelector('p').getBoundingClientRect();
+      return {lines:Math.round(r.height/parseFloat(s.lineHeight)),width:r.width,overflow:h.scrollWidth-h.clientWidth,
+        bottom:n.getBoundingClientRect().bottom,copyRight:p.right,titleRight:r.right,copyLeft:p.left};
     });
     assert(intro.overflow<=1&&intro.lines<=2&&(!columns[0].wide||intro.lines===2),'service introduction '+JSON.stringify(intro));
+    if(columns[0].wide){
+      assert(intro.copyLeft>=intro.titleRight+28,'introduction columns '+JSON.stringify(intro));
+      const first=await root.locator('.service-grid .service').first().evaluate(n=>n.getBoundingClientRect());
+      assert(first.top-intro.bottom>=24,'space below introduction');
+      const sizes=columns.map(c=>c.right-c.x);
+      assert(Math.max(...sizes)-Math.min(...sizes)<30&&Math.min(...sizes)>210,'readable service widths '+JSON.stringify(sizes));
+    }
     console.log('PASS service layout',width,columns[0].zh?'zh':'en',intro,columns.map(c=>[c.size,c.offset,c.iconOffset,c.iconGap]));
     console.log('PASS services',width,columns[1].zh?'zh':'en',columns.map(c=>c.lines),columns.map(c=>c.copy));
   }
