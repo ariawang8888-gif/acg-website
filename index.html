@@ -204,10 +204,17 @@
 .about-columns p:last-child{margin-bottom:0}
 .about-capabilities{background:#e8e5de}
 .about-capability-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:24px}
-.about-capability-grid article{border:1px solid #d6d1c8;border-radius:16px;background:#fff;padding:clamp(18px,2.7vw,34px)}
+.about-capability-grid article{min-width:0;overflow-wrap:anywhere;border:1px solid #d6d1c8;border-radius:16px;background:#fff;padding:clamp(18px,2.7vw,34px)}
 .about-capability-grid h3{color:#102b3d;font-size:clamp(18px,1.6vw,22px);line-height:1.3;margin:0 0 16px}
 .about-capability-grid h3 span{display:block;margin-top:4px;color:#53606a;font-size:.78em;font-weight:600}
 .about-capability-grid p{margin:0;line-height:1.6}
+@supports (grid-template-rows:subgrid){
+ @media(min-width:761px){
+  .about-capability-grid{grid-template-rows:max-content 1fr;row-gap:16px}
+  .about-capability-grid article{display:grid;grid-row:1/-1;grid-template-rows:subgrid;align-items:start}
+  .about-capability-grid h3{margin:0}
+ }
+}
 @media(max-width:760px){.about-columns,.about-capability-grid{grid-template-columns:minmax(0,1fr)}}
 
 
@@ -240,22 +247,25 @@
 .about-awards .why-acg-marks{margin-top:20px}
 .about-awards .why-acg-marks ul{background:transparent;padding:0;border-radius:0}
 
-@media(max-width:560px){.service-grid{grid-template-columns:minmax(0,1fr)}}
-
 .service-grid{column-gap:clamp(16px,2vw,28px);row-gap:24px;align-items:stretch}
-.service-grid .service{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:12px;align-items:center;align-content:start;padding-left:clamp(12px,1.5vw,22px)}
+.service-grid .service{display:grid;grid-template-columns:27px minmax(0,1fr);column-gap:14px;row-gap:12px;align-items:start;align-content:start;padding-left:clamp(12px,1.5vw,22px)}
 .service-grid .service svg{width:27px;height:27px}
-.service-grid .service h3{align-self:center;font-size:15px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+.service-grid .service h3{padding-top:3px;line-height:1.3;margin:0;overflow-wrap:anywhere}
 .service-grid .service p{grid-column:1/-1;margin-bottom:0;line-height:1.55}
 @media(min-width:901px){
  .service-grid{grid-template-columns:minmax(0,1.02fr) repeat(3,minmax(0,1fr))}
- .service-grid .service{grid-template-rows:64px auto;row-gap:8px}
+ .service-grid .service{grid-template-rows:minmax(48px,auto) auto;row-gap:16px}
+ /* Keep headings and body copy aligned when a longer title wraps. */
+ @supports (grid-template-rows:subgrid){
+  .service-grid{grid-template-rows:max-content 1fr;row-gap:16px}
+  .service-grid>.intro,.service-grid>.service{grid-row:1/-1}
+  .service-grid .service{grid-template-rows:subgrid}
+ }
 }
-@media(min-width:680px) and (max-width:900px){
- .service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:679px){
- .service-grid{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){
+ .service-grid{grid-template-columns:minmax(0,1fr);row-gap:20px}
+ .service-grid .intro p{margin-bottom:0}
+ .service-grid .service{padding:20px 0 0;border-left:0;border-top:1px solid #d8d6d0}
 }
 
 .residential-cards .card img{transition:none}
@@ -404,22 +414,10 @@ body[data-page="about"] .founders{background:var(--editorial-ink)}
  .footer-contact-column{gap:24px}
 }
 
-@media(min-width:680px){
- .service-grid .service{container-type:inline-size}
- .service-grid #service-1{column-gap:14px;grid-template-columns:27px minmax(0,1fr)}
- .service-grid #service-1 svg{width:27px;height:27px}
- .service-grid #service-1 h3:has(.service-title-line){font-size:15px;line-height:1.3}
- .service-title-line{display:block;white-space:nowrap}
-}
+@media(min-width:901px){.service-title-line{display:block}}
 
 @media(min-width:901px) and (max-width:1200px){
- .service-grid .service-title-line{white-space:normal}
  .services .intro h2{font-size:clamp(27px,2.8vw,34px)}
-}
-
-@media(min-width:680px) and (max-width:900px){
- .service-grid{grid-template-columns:minmax(0,1fr)}
- .service-grid .service{padding-block:8px}
 }
 @media(max-width:980px){
  .form-grid input,.form-grid textarea{font-size:16px}
@@ -529,21 +527,23 @@ body[data-page="home"] #footer{border-top:1px solid #ffffff24}
 .featured .card .card-address{color:var(--stone)}
 @media(max-width:700px){.card .card-address{font-size:12px;line-height:1.5}}
 
-/* Align running copy in both the public site and the studio preview. */
-#main-content p:not(.founder-name p, .project-overview-address, .project-address p, .office-map p, [role="status"]),
-#footer section>p{
- text-align:justify;
+/* Keep English word spacing natural in the public site and studio preview. */
+:is(#main-content,#footer) :is(h2,h3,p){text-align:left}
+:is(#main-content,#footer) p{
  text-align-last:left;
  line-break:auto;
  overflow-wrap:anywhere;
- -webkit-hyphens:auto;
- hyphens:auto;
- hyphenate-limit-chars:8 3 3;
+}
+/* Justify only Chinese prose, leaving addresses and short labels alone. */
+html:lang(zh) #main-content p:not(.founder-name p, .project-overview-address, .project-address p, .office-map p, [role="status"]),
+html:lang(zh) #footer section>p{
+ text-align:justify;
+ text-justify:inter-character;
 }
 
 /* Give Chinese body paragraphs a little more breathing room across all pages. */
 html:lang(zh) #main-content p,
-html:lang(zh) #footer p{line-height:1.85;text-justify:inter-character}
+html:lang(zh) #footer p{line-height:1.85}
 
 /* Keep company copy balanced under a shared heading. */
 .about-overview-heading{margin-bottom:clamp(24px,3vw,36px)}
