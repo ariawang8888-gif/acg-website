@@ -88,6 +88,24 @@ async function check(browser,[width,height]){
   }));
   assert(rows.length&&rows.every(([align,last,over,zh,hyphens])=>align===(zh?'justify':'left')&&last==='left'&&over<=2&&(zh||hyphens!=='auto')),label+' paragraph alignment at '+width+' '+JSON.stringify(rows));
  };
+ const checkHero=async (root,zh,view)=>{
+  const hero=await root.locator('.hero h1').evaluate(h=>{
+    const section=h.closest('.hero'),style=getComputedStyle(h),rect=h.getBoundingClientRect();
+    const second=h.querySelector('span').getBoundingClientRect();
+    const box=selector=>section.querySelector(selector).getBoundingClientRect();
+    const caption=box('p'),button=box('.btn'),line=parseFloat(style.lineHeight);
+    return {mobile:matchMedia('(max-width:760px)').matches,ratio:line/parseFloat(style.fontSize),
+      lines:rect.height/line,secondLine:(second.top-rect.top)/line,overflow:h.scrollWidth-h.clientWidth,
+      gaps:[rect.top-box('.eyebrow').bottom,caption.top-rect.bottom,button.top-caption.bottom,section.getBoundingClientRect().bottom-button.bottom]};
+  });
+  const label=view+' '+width+' '+(zh?'zh':'en')+' '+JSON.stringify(hero);
+  assert(Math.abs(hero.ratio-(zh?(hero.mobile?1.24:1.2):1.01))<.01,'hero line height '+label);
+  if(zh){
+   assert(Math.abs(hero.lines-2)<.06&&Math.abs(hero.secondLine-1)<.06,'hero line breaks '+label);
+   assert(hero.overflow<=2&&hero.gaps.every(gap=>gap>=10),'hero clearance '+label);
+  }
+  console.log('PASS hero',label);
+ };
  const checkColumns=async (root,home)=>{
   const columns=await root.locator(home?'.service-grid .service':'.about-capability-grid article').evaluateAll(nodes=>nodes.map(n=>{
     const h=n.querySelector('h3'),p=n.querySelector('p'),r=n.getBoundingClientRect();
@@ -124,6 +142,7 @@ async function check(browser,[width,height]){
   const panel=nav.locator('#submenu-language');
   const showNav=async()=>{if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}};
   const spacing=async zh=>{
+    await checkHero(page,zh,'site');
     await checkCopy(page,'.service-grid p,.founders-heading p,.founder-bio p,#footer section>p','home');
     await checkColumns(page,true);
     const edges=await page.locator('.service-grid .service p').first().evaluate(p=>{
@@ -263,6 +282,7 @@ async function check(browser,[width,height]){
     await frameClick('.lang');
     await frameClick('#submenu-language [data-language='+lang+']');
     await frame.locator('[data-edit="hero.title0.'+lang+'"]').waitFor({state:'attached'});
+    await checkHero(frame,lang==='zh','studio');
     await checkCopy(frame,'.service-grid .service p,.founder-bio p,#footer section>p','visual editor '+lang);
   }
   stage='inline edit';await frame.locator(key).fill('草稿编辑');await page.click('#formMode');
