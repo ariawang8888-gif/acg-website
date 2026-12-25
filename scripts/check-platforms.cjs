@@ -70,6 +70,25 @@ async function check(browser,[width,height]){
   assert(over<=2,name+' horizontal overflow '+over);
  };
  const checkCopy=async (root,selector,label)=>{
+  if(engine==='webkit'&&width===320&&(label==='home'||label==='visual editor en')){
+   const details=await root.locator(selector).evaluateAll(nodes=>{
+    const p=nodes.find(n=>n.scrollWidth-n.clientWidth>2)||nodes.find(n=>n.matches('.service p'));
+    const style=getComputedStyle(p),range=document.createRange(),original=p.getAttribute('style');
+    const geometry=()=>{
+     range.selectNodeContents(p);
+     const right=p.getBoundingClientRect().right;
+     return [...range.getClientRects()].map(r=>+(right-r.right).toFixed(1));
+    };
+    const result={locale:document.documentElement.lang,line:style.lineBreak,justify:style.textJustify,white:style.whiteSpace,normal:geometry()};
+    for(const rule of ['line-break:normal','line-break:strict','line-break:anywhere','text-justify:inter-character','text-rendering:optimizeLegibility','text-rendering:geometricPrecision','font-kerning:normal','font-family:sans-serif','word-break:break-all','hyphens:none','white-space:normal','white-space:pre-line','-webkit-line-break:auto','word-spacing:0.1px']){
+      p.style.cssText=(original||'')+';'+rule;
+      result[rule]=geometry();
+    }
+    if(original===null)p.removeAttribute('style');else p.setAttribute('style',original);
+    return result;
+   });
+   console.log('Line layout',label,JSON.stringify(details));
+  }
   const rows=await root.locator(selector).evaluateAll(nodes=>nodes.map(p=>{
    const style=getComputedStyle(p);
    const scroll=p.scrollWidth-p.clientWidth;

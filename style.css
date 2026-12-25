@@ -520,6 +520,7 @@ body[data-page="home"] #footer{border-top:1px solid #ffffff24}
 #footer section>p{
  text-align:justify;
  text-align-last:left;
+ line-break:auto;
  overflow-wrap:anywhere;
  -webkit-hyphens:auto;
  hyphens:auto;
@@ -528,7 +529,7 @@ body[data-page="home"] #footer{border-top:1px solid #ffffff24}
 
 /* Give Chinese body paragraphs a little more breathing room across all pages. */
 html:lang(zh) #main-content p,
-html:lang(zh) #footer p{line-height:1.85}
+html:lang(zh) #footer p{line-height:1.85;text-justify:inter-character}
 
 /* Keep company copy balanced under a shared heading. */
 .about-overview-heading{margin-bottom:clamp(24px,3vw,36px)}
