@@ -121,12 +121,16 @@ async function check(browser,[width,height]){
   console.log('PASS hero',label);
  };
  const checkColumns=async (root,home)=>{
+  // Read the settled layout after the section's existing reveal transitions.
+  await root.locator(home?'.service-grid':'.about-capability-grid').evaluate(async el=>{
+    await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));
+  });
   const columns=await root.locator(home?'.service-grid .service':'.about-capability-grid article').evaluateAll(nodes=>nodes.map(n=>{
     const h=n.querySelector('h3'),p=n.querySelector('p'),r=n.getBoundingClientRect();
     const heading=h.getBoundingClientRect(),body=p.getBoundingClientRect();
     const icon=n.querySelector('svg')?.getBoundingClientRect(),style=getComputedStyle(h);
     return {top:heading.top-r.top,copy:body.top-r.top,x:body.left,right:body.right,aligned:style.textAlign,
-      mid:(heading.top+heading.bottom)/2,lines:Math.round(heading.height/parseFloat(style.lineHeight)),
+      mid:(heading.top+heading.bottom)/2-r.top,lines:Math.round(heading.height/parseFloat(style.lineHeight)),
       offset:icon&&Math.abs(matchMedia('(min-width:901px)').matches?(icon.left+heading.right-body.left-body.right)/2:icon.left-body.left),
       iconOffset:icon&&Math.abs((icon.top+icon.bottom-heading.top-heading.bottom)/2),
       iconGap:icon&&heading.left-icon.right,size:parseFloat(style.fontSize),
