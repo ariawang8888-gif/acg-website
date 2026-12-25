@@ -72,7 +72,19 @@ async function check(browser,[width,height]){
  const checkCopy=async (root,selector,label)=>{
   const rows=await root.locator(selector).evaluateAll(nodes=>nodes.map(p=>{
    const style=getComputedStyle(p);
-   return [style.textAlign,style.textAlignLast,p.scrollWidth-p.clientWidth];
+   const scroll=p.scrollWidth-p.clientWidth;
+   // Editable text can include the trailing space after a wrap in scrollWidth.
+   // Measure the ink-bearing characters separately from those spaces.
+   let over=scroll;
+   if(scroll>2&&p.childNodes.length===1&&p.firstChild.nodeType===3){
+     const t=p.firstChild,box=p.getBoundingClientRect(),range=document.createRange();
+     over=0;
+     for(const match of t.data.matchAll(/\S+/gu)){
+       range.setStart(t,match.index);range.setEnd(t,match.index+match[0].length);
+       for(const r of range.getClientRects())over=Math.max(over,r.right-box.right,box.left-r.left);
+     }
+   }
+   return [style.textAlign,style.textAlignLast,over,scroll,style.whiteSpace];
   }));
   assert(rows.length&&rows.every(([align,last,over])=>align==='justify'&&last==='left'&&over<=2),label+' paragraph alignment at '+width+' '+JSON.stringify(rows));
  };
@@ -100,8 +112,15 @@ async function check(browser,[width,height]){
     const edges=await page.locator('.service-grid .service p').first().evaluate(p=>{
       const range=document.createRange();
       range.selectNodeContents(p);
-      const r=p.getBoundingClientRect(),lines=[...range.getClientRects()].filter(l=>l.width>1);
-      return {full:lines.slice(0,-1).filter(l=>Math.abs(l.right-r.right)<=3).length,lastInset:lines.at(-1).left-r.left};
+      const r=p.getBoundingClientRect(),lines=[];
+      for(const rect of range.getClientRects()){
+        if(rect.width<=1)continue;
+        const prev=lines.at(-1);
+        if(prev&&rect.left>prev.left&&Math.abs(rect.y-prev.y)<5)prev.right=Math.max(prev.right,rect.right);
+        else lines.push({y:rect.y,left:rect.left,right:rect.right});
+      }
+      const gaps=lines.slice(0,-1).map(l=>Math.round((r.right-l.right)*100)/100);
+      return {full:gaps.filter(g=>Math.abs(g)<=3).length,lastInset:lines.at(-1).left-r.left,gaps};
     });
     assert(edges.full>0&&Math.abs(edges.lastInset)<=2,'line edges '+JSON.stringify(edges));
     console.log('PASS justified copy',width,zh?'zh':'en',JSON.stringify(edges));
