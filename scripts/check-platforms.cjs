@@ -88,6 +88,20 @@ async function check(browser,[width,height]){
   }));
   assert(rows.length&&rows.every(([align,last,over,zh,hyphens])=>align===(zh?'justify':'left')&&last==='left'&&over<=2&&(zh||hyphens!=='auto')),label+' paragraph alignment at '+width+' '+JSON.stringify(rows));
  };
+ const checkNavSize=async (root,view)=>{
+  const metrics=await root.locator('#navigation').evaluate(nav=>{
+    const sizes=selector=>[...nav.querySelectorAll(selector)].map(el=>getComputedStyle(el).fontSize);
+    const options=[...nav.querySelectorAll('#submenu-language button')];
+    return {main:sizes(':scope>a,.nav-trigger>a,.lang'),
+      links:sizes('#submenu-about .nav-panel-links>a,.project-menu-index a'),
+      languages:sizes('#submenu-language button'),
+      fit:options.every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1)};
+  });
+  const label=view+' '+width+' '+JSON.stringify(metrics);
+  assert(metrics.main.length>=4&&metrics.links.length>=4&&metrics.languages.length===2&&metrics.fit,'language menu layout '+label);
+  assert.equal(new Set([...metrics.main,...metrics.links,...metrics.languages]).size,1,'menu font sizes '+label);
+  console.log('PASS menu sizes',label);
+ };
  const checkHero=async (root,zh,view)=>{
   const hero=await root.locator('.hero h1').evaluate(h=>{
     const section=h.closest('.hero'),style=getComputedStyle(h),rect=h.getBoundingClientRect();
@@ -208,6 +222,7 @@ async function check(browser,[width,height]){
   if(width>980)assert(await languageButton.evaluate(el=>el.getBoundingClientRect().right<=document.querySelector('.header-search').getBoundingClientRect().left),'header overlap');
   await languageButton.click();
   await panel.waitFor({state:'visible'});
+  await checkNavSize(page,'en');
   assert.deepEqual(await panel.locator('button').allTextContents(),['English','简体中文']);
   assert.equal(await panel.locator('[aria-pressed=true]').textContent(),'English');
   assert(await panel.evaluate(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth));
@@ -219,6 +234,7 @@ async function check(browser,[width,height]){
   assert.equal(await languageButton.textContent(),'语言');
   await languageButton.press('ArrowDown');
   await panel.waitFor({state:'visible'});
+  await checkNavSize(page,'zh');
   assert.equal(await panel.locator('[aria-pressed=true]').textContent(),'简体中文');
   await page.keyboard.press('Escape');
   assert.equal(await panel.isVisible(),false);
@@ -280,6 +296,8 @@ async function check(browser,[width,height]){
     assert.equal(await frame.locator('.lang').textContent(),lang==='en'?'语言':'Language');
     if(await frame.locator('.menu').isVisible())await frameClick('.menu');
     await frameClick('.lang');
+    await frame.locator('#submenu-language').waitFor({state:'visible'});
+    await checkNavSize(frame,'studio '+(lang==='en'?'zh':'en'));
     await frameClick('#submenu-language [data-language='+lang+']');
     await frame.locator('[data-edit="hero.title0.'+lang+'"]').waitFor({state:'attached'});
     await checkHero(frame,lang==='zh','studio');
