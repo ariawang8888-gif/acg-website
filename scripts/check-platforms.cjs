@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const engine=process.argv[2], pw=require('playwright');
 const origin='https://acg.test';
-const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[900,900],[901,900],[980,800],[981,800],[1024,768],[1201,900],[1440,900]];
+const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[900,900],[901,900],[980,800],[981,800],[1024,768],[1138,768],[1201,900],[1280,800],[1440,900],[2048,1000]];
 async function check(browser,[width,height]){
  const context=await browser.newContext({viewport:{width,height},hasTouch:width<=768,isMobile:width<=768&&engine!=='firefox',deviceScaleFactor:width<=430?2:1,reducedMotion:width===768?'reduce':'no-preference'});
  const jsErrors=[],missing=[],hits=new Set();
@@ -124,13 +124,23 @@ async function check(browser,[width,height]){
   const columns=await root.locator(home?'.service-grid .service':'.about-capability-grid article').evaluateAll(nodes=>nodes.map(n=>{
     const h=n.querySelector('h3'),p=n.querySelector('p'),r=n.getBoundingClientRect();
     const heading=h.getBoundingClientRect(),body=p.getBoundingClientRect();
-    return {top:heading.top-r.top,copy:body.top-r.top,x:body.left,right:body.right,aligned:getComputedStyle(h).textAlign,
-      headingGap:body.top-heading.bottom,overflow:h.scrollWidth-h.clientWidth,stack:n.offsetTop};
+    const icon=n.querySelector('svg')?.getBoundingClientRect(),style=getComputedStyle(h);
+    const center=box=>(box.left+box.right)/2;
+    return {top:heading.top-r.top,copy:body.top-r.top,x:body.left,right:body.right,aligned:style.textAlign,
+      mid:(heading.top+heading.bottom)/2,lines:Math.round(heading.height/parseFloat(style.lineHeight)),
+      offset:Math.abs(center(heading)-center(body)),iconOffset:icon && Math.abs(center(icon)-center(body)),
+      iconGap:icon && heading.top-icon.bottom,zh:h.matches(':lang(zh)'),wide:matchMedia('(min-width:901px)').matches,
+      headingGap:body.top-heading.bottom,overflow:Math.max(h.scrollWidth-h.clientWidth,n.scrollWidth-n.clientWidth),stack:n.offsetTop};
   }));
   const same=key=>Math.max(...columns.map(c=>c[key]))-Math.min(...columns.map(c=>c[key]))<=1;
-  assert(columns.length===3&&columns.every(c=>c.aligned==='left'&&c.overflow<=2&&c.headingGap>=7),'headings '+JSON.stringify(columns));
-  if(width>(home?900:760)){
-    assert(same('top')&&same('copy')&&same('stack'),'column alignment '+JSON.stringify(columns));
+  assert(columns.length===3&&columns.every(c=>c.aligned===(home?'center':'left')&&c.overflow<=2&&c.headingGap>=7),'headings '+JSON.stringify(columns));
+  if(home){
+    assert(columns.every(c=>c.offset<=1&&c.iconOffset<=1&&c.iconGap>=6),'service centers '+JSON.stringify(columns));
+    assert(columns.every(c=>c.lines>=1&&c.lines<=2)&&(columns[1].zh||columns[1].lines===2),'service lines '+JSON.stringify(columns));
+    console.log('PASS services',width,columns[1].zh?'zh':'en',columns.map(c=>c.lines),columns.map(c=>c.copy));
+  }
+  if(home?columns[0].wide:width>760){
+    assert(same(home?'mid':'top')&&same('copy')&&same('stack'),'column alignment '+JSON.stringify(columns));
   }else{
     assert(same('x')&&same('right'),'stacked margins '+JSON.stringify(columns));
   }
@@ -301,6 +311,7 @@ async function check(browser,[width,height]){
     await frameClick('#submenu-language [data-language='+lang+']');
     await frame.locator('[data-edit="hero.title0.'+lang+'"]').waitFor({state:'attached'});
     await checkHero(frame,lang==='zh','studio');
+    await checkColumns(frame,true);
     await checkCopy(frame,'.service-grid .service p,.founder-bio p,#footer section>p','visual editor '+lang);
   }
   stage='inline edit';await frame.locator(key).fill('草稿编辑');await page.click('#formMode');
