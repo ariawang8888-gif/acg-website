@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const engine=process.argv[2], pw=require('playwright');
 const origin='https://acg.test';
-const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[980,800],[981,800],[1024,768],[1440,900]];
+const cases=[[320,645],[355,812],[390,844],[430,932],[768,1024],[900,900],[901,900],[980,800],[981,800],[1024,768],[1201,900],[1440,900]];
 async function check(browser,[width,height]){
  const context=await browser.newContext({viewport:{width,height},hasTouch:width<=768,isMobile:width<=768&&engine!=='firefox',deviceScaleFactor:width<=430?2:1,reducedMotion:width===768?'reduce':'no-preference'});
  const jsErrors=[],missing=[],hits=new Set();
@@ -84,9 +84,25 @@ async function check(browser,[width,height]){
        for(const r of range.getClientRects())over=Math.max(over,r.right-box.right,box.left-r.left);
      }
    }
-   return [style.textAlign,style.textAlignLast,over,scroll,style.whiteSpace];
+   return [style.textAlign,style.textAlignLast,over,p.matches(':lang(zh)'),style.hyphens];
   }));
-  assert(rows.length&&rows.every(([align,last,over])=>align==='justify'&&last==='left'&&over<=2),label+' paragraph alignment at '+width+' '+JSON.stringify(rows));
+  assert(rows.length&&rows.every(([align,last,over,zh,hyphens])=>align===(zh?'justify':'left')&&last==='left'&&over<=2&&(zh||hyphens!=='auto')),label+' paragraph alignment at '+width+' '+JSON.stringify(rows));
+ };
+ const checkColumns=async (root,home)=>{
+  const columns=await root.locator(home?'.service-grid .service':'.about-capability-grid article').evaluateAll(nodes=>nodes.map(n=>{
+    const h=n.querySelector('h3'),p=n.querySelector('p'),r=n.getBoundingClientRect();
+    const heading=h.getBoundingClientRect(),body=p.getBoundingClientRect();
+    return {top:heading.top-r.top,copy:body.top-r.top,x:body.left,right:body.right,aligned:getComputedStyle(h).textAlign,
+      headingGap:body.top-heading.bottom,overflow:h.scrollWidth-h.clientWidth,stack:n.offsetTop};
+  }));
+  const same=key=>Math.max(...columns.map(c=>c[key]))-Math.min(...columns.map(c=>c[key]))<=1;
+  assert(columns.length===3&&columns.every(c=>c.aligned==='left'&&c.overflow<=2&&c.headingGap>=7),'headings '+JSON.stringify(columns));
+  if(width>(home?900:760)){
+    assert(same('top')&&same('copy')&&same('stack'),'column alignment '+JSON.stringify(columns));
+  }else{
+    assert(same('x')&&same('right'),'stacked margins '+JSON.stringify(columns));
+  }
+  console.log('PASS columns',home?'home':'about',width,columns.map(c=>c.copy));
  };
  try{
   await page.goto(origin,{waitUntil:'domcontentloaded'});
@@ -109,6 +125,7 @@ async function check(browser,[width,height]){
   const showNav=async()=>{if(width<=980){await page.click('.menu');await page.waitForSelector('.nav.open')}};
   const spacing=async zh=>{
     await checkCopy(page,'.service-grid p,.founders-heading p,.founder-bio p,#footer section>p','home');
+    await checkColumns(page,true);
     const edges=await page.locator('.service-grid .service p').first().evaluate(p=>{
       const measure=node=>{
         const range=document.createRange();
@@ -123,14 +140,13 @@ async function check(browser,[width,height]){
         return {gaps:lines.slice(0,-1).map(l=>Math.round((r.right-l.right)*100)/100),lastInset:lines.at(-1).left-r.left};
       };
       const actual=measure(p);
-      // For English check each actual line directly. Automatic hyphenation
-      // can change the number of lines without changing their alignment.
+      // English should have natural word spaces and an uneven right edge.
       if(!p.matches(':lang(zh)'))return actual;
       // A native, independent reference catches ragged lines even where a shaping
       // engine lays Han text on a fixed character grid instead of stretching it.
       const control=document.createElement('div'),s=getComputedStyle(p);
       control.textContent=p.textContent;
-      control.style.cssText='all:initial;position:fixed;visibility:hidden;left:0;top:0;text-align:justify;text-align-last:left;text-justify:inter-character;overflow-wrap:anywhere;line-break:auto;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:8 3 3';
+      control.style.cssText='all:initial;position:fixed;visibility:hidden;left:0;top:0;text-align:justify;text-align-last:left;text-justify:inter-character;overflow-wrap:anywhere;line-break:auto';
       for(const k of ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','wordSpacing','lineHeight','width'])control.style[k]=s[k];
       document.body.appendChild(control);
       const expected=measure(control);
@@ -142,9 +158,9 @@ async function check(browser,[width,height]){
       assert.equal(edges.gaps.length,edges.expected.length,'line count at '+width+' '+JSON.stringify(edges));
       assert(edges.gaps.every((gap,i)=>Math.abs(gap-edges.expected[i])<=1&&gap>=-2&&gap<=2*edges.em+.5),'Han line alignment '+JSON.stringify(edges));
     }else{
-      assert(edges.gaps.every(gap=>Math.abs(gap)<=3),'English line alignment '+JSON.stringify(edges));
+      assert(edges.gaps.every(gap=>gap>=-2)&&edges.gaps.some(gap=>gap>2),'English line alignment '+JSON.stringify(edges));
     }
-    console.log('PASS justified copy',width,zh?'zh':'en',JSON.stringify(edges));
+    console.log('PASS bilingual copy',width,zh?'zh':'en',JSON.stringify(edges));
     const [top,bottom]=await page.locator('.services').evaluate(el=>{
       const style=getComputedStyle(el);
       return [parseFloat(style.paddingTop),parseFloat(style.paddingBottom)];
@@ -155,6 +171,18 @@ async function check(browser,[width,height]){
     console.log('PASS spacing',width,zh?'zh':'en',top,bottom);
   };
   await spacing(false);
+  stage='English content pages';
+  await page.goto(origin+'/#about');
+  await page.waitForSelector('.about-columns');
+  await checkColumns(page,false);
+  await checkCopy(page,'.about-columns p,.about-capability-grid p,.founder-bio p','English about');
+  await page.goto(origin+'/#project/r06');
+  await page.waitForSelector('.project-overview-address');
+  await checkCopy(page,'.project-copy p:not(.project-overview-address),.project-detail-text p','English project');
+  await fits('English project');
+  await page.goto(origin+'/#home');
+  await page.waitForSelector('.service-grid');
+  stage='language disclosure';
   await showNav();
   assert.equal(await languageButton.textContent(),'Language');
   assert.equal(await panel.isVisible(),false);
@@ -195,7 +223,10 @@ async function check(browser,[width,height]){
    await page.goto(origin+'/#'+name);
    await page.waitForSelector(name.startsWith('projects')?'.grid .card':name==='about'?'.founder-profile':'#enquiry');
    await fits(name);
-   if(name==='about')await checkCopy(page,'.about-columns p,.about-capability-grid p,.founder-bio p',name);
+   if(name==='about'){
+    await checkCopy(page,'.about-columns p,.about-capability-grid p,.founder-bio p',name);
+    await checkColumns(page,false);
+   }
    if(name==='contact')await checkCopy(page,'.contact-grid>div>p',name);
   }
   console.log('PASS public',engine,width,'brand, first picture, language, menu, search, projects, gallery, about, contact');
