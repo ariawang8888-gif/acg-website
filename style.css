@@ -520,6 +520,11 @@ html:lang(zh) .hero h1{line-height:1.2;margin-block:16px}
 #main-content h2:not(.contact-heading){font-size:var(--section-heading-size);line-height:1.15}
 #main-content .service h3{font-size:inherit;line-height:1.3}
 
+@media(max-width:900px){
+ html:lang(zh) #main-content .services .intro h2{white-space:nowrap}
+ html:lang(zh) #main-content .services .intro h2 br{display:none}
+}
+
 /* Focus the Anzac Street cover zoom on the buildings in the lower image. */
 .card .photo img[src$="/r08-residential-4.webp"],
 .gallery-main img[src$="/r08-residential-4.webp"]{transform:scale(1.30);transform-origin:58% 90%}
